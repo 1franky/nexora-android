@@ -226,7 +226,8 @@ private fun AuthenticatedAwareNavHost(
                 composable(NexoraDestination.Dashboard.route) {
                     DashboardScreen(
                         dashboardRepository = container.dashboardRepository,
-                        userRepository = container.userRepository,
+                        transactionRepository = container.transactionRepository,
+                        scheduledChargeRepository = container.scheduledChargeRepository,
                         authRepository = container.authRepository,
                         onNavigateToAccounts = { type -> navController.navigate(NexoraDestination.Accounts.routeFor(type)) },
                         onNavigateToNewTransaction = { kind -> navController.navigate(NexoraDestination.NewTransaction.routeFor(kind)) },
@@ -289,6 +290,7 @@ private fun AuthenticatedAwareNavHost(
                 composable(NexoraDestination.UpcomingPayments.route) {
                     UpcomingPaymentsScreen(
                         dashboardRepository = container.dashboardRepository,
+                        scheduledChargeRepository = container.scheduledChargeRepository,
                         onNavigateBack = { navController.popBackStack() },
                         onCardClick = { cardId -> navController.navigate(NexoraDestination.CardDetail.routeFor(cardId)) },
                     )
