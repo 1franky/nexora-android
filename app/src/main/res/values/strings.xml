@@ -372,4 +372,12 @@
     <string name="sat_invoices_download_error">No se pudo descargar la factura.</string>
     <string name="sat_invoices_download_success">Factura guardada.</string>
     <string name="sat_invoices_cancelled">Cancelado</string>
+
+    <!-- A16.1: componentes base del rediseño visual -->
+    <string name="component_previous_month">Mes anterior</string>
+    <string name="component_next_month">Mes siguiente</string>
+    <string name="component_choose_month">Elegir mes</string>
+    <string name="component_credit_label">CRÉDITO</string>
+    <string name="component_available">Disponible</string>
+    <string name="component_used_percent">Usado %1$d%%</string>
 </resources>
