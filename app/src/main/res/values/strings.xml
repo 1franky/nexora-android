@@ -119,10 +119,21 @@
     <string name="transactions_no_other_accounts">Necesitas otra cuenta activa para transferir.</string>
     <string name="transactions_transfer_to">Transferencia a %1$s</string>
     <string name="transactions_transfer_from">Transferencia de %1$s</string>
-    <string name="transactions_filter_content_description">Filtrar por cuenta</string>
     <string name="transactions_edit_title">Editar movimiento</string>
     <string name="transactions_delete_title">Eliminar movimiento</string>
     <string name="transactions_delete_message">¿Seguro que quieres eliminar este movimiento? Esta acción no se puede deshacer.</string>
+    <!-- A16.3: Movimientos rediseñado -->
+    <string name="transactions_view_calendar">Calendario</string>
+    <string name="transactions_view_day">Día</string>
+    <string name="transactions_month_total">Total del mes</string>
+    <string name="transactions_days_with_expenses">Días con gastos</string>
+    <string name="transactions_day_total">Total</string>
+    <string name="transactions_day_empty">Sin movimientos este día.</string>
+    <string name="transactions_pick_day">Toca un día para ver sus movimientos.</string>
+    <string name="movement_type_card_purchase">Compra con tarjeta</string>
+    <string name="movement_type_card_payment">Pago de tarjeta</string>
+    <string name="movement_type_refund">Reembolso</string>
+    <string name="movement_type_adjustment">Ajuste</string>
     <string name="new_category_dialog_title">Nueva categoría</string>
     <string name="new_category_dialog_name">Nombre</string>
     <string name="new_category_dialog_create">Crear</string>
