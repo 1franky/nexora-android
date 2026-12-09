@@ -15,12 +15,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -47,6 +45,7 @@ import com.nexora.android.data.creditcard.CreditCard
 import com.nexora.android.data.creditcard.CreditCardRepository
 import com.nexora.android.data.creditcard.CreditCardStatus
 import com.nexora.android.ui.common.formatCurrency
+import com.nexora.android.ui.components.Fab
 
 @Composable
 fun CardsScreen(
@@ -67,9 +66,7 @@ fun CardsScreen(
     Scaffold(
         floatingActionButton = {
             if (state is CardsUiState.Success) {
-                FloatingActionButton(onClick = { showNewCardSheet = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cards_new))
-                }
+                Fab(onClick = { showNewCardSheet = true }, contentDescription = stringResource(R.string.cards_new))
             }
         },
     ) { innerPadding ->
