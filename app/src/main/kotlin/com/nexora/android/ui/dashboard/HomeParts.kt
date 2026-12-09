@@ -23,7 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nexora.android.R
-import com.nexora.android.ui.common.formatCurrency
+import com.nexora.android.ui.common.formatAmount
 import com.nexora.android.ui.common.formatDateShort
 import com.nexora.android.ui.common.movementSubtitle
 import com.nexora.android.ui.components.AppCard
@@ -118,7 +118,7 @@ internal fun UpcomingItemRow(item: UpcomingItem, today: LocalDate, amount: Strin
 private fun UpcomingItemRowPreview() = PreviewSurface {
     val today = LocalDate.of(2026, 12, 9)
     AppCard(Modifier.fillMaxWidth()) {
-        UpcomingItemRow(UpcomingItem("c1", UpcomingKind.CARD_PAYMENT, "BBVA Azul", today.plusDays(2), 4850.0), today, formatCurrency(4850.0))
-        UpcomingItemRow(UpcomingItem("s1", UpcomingKind.SCHEDULED_CHARGE, "Clase de natación", today.plusDays(1), 180.0), today, formatCurrency(180.0))
+        UpcomingItemRow(UpcomingItem("c1", UpcomingKind.CARD_PAYMENT, "BBVA Azul", today.plusDays(2), 4850.0), today, formatAmount(4850.0))
+        UpcomingItemRow(UpcomingItem("s1", UpcomingKind.SCHEDULED_CHARGE, "Clase de natación", today.plusDays(1), 180.0), today, formatAmount(180.0))
     }
 }
