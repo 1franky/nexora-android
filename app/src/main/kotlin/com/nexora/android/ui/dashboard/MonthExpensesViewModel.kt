@@ -12,15 +12,11 @@ import com.nexora.android.data.category.CategoryRepository
 import com.nexora.android.data.common.ApiException
 import com.nexora.android.data.transaction.Transaction
 import com.nexora.android.data.transaction.TransactionRepository
-import com.nexora.android.data.transaction.TransactionType
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
-
-/** Igual criterio que EXPENSE_TYPES en DashboardService (nexora-api): gasto = EXPENSE + CREDIT_CARD_PURCHASE. */
-private val EXPENSE_TYPES = setOf(TransactionType.EXPENSE, TransactionType.CREDIT_CARD_PURCHASE)
 
 data class MonthExpensesData(
     val transactions: List<Transaction>,
