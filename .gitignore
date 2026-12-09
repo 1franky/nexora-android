@@ -31,3 +31,6 @@ captures/
 # vive en el Artifact publicado; solo los .dc.html/canvas.json fuente se versionan.
 design/*.html
 !design/*.dc.html
+
+# Métricas de crapper/dryer/mutator (ub-mode)
+.metrics/
