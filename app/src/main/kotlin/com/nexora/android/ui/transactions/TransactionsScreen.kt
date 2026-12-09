@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
@@ -26,7 +25,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +56,7 @@ import com.nexora.android.data.transaction.TransactionRepository
 import com.nexora.android.data.transaction.TransactionType
 import com.nexora.android.ui.common.formatCurrency
 import com.nexora.android.ui.common.formatDateShort
+import com.nexora.android.ui.components.Fab
 import com.nexora.android.ui.scheduledcharges.ScheduledBadge
 import com.nexora.android.ui.theme.NexoraExtendedTheme
 
@@ -91,9 +90,7 @@ fun TransactionsScreen(
     Scaffold(
         floatingActionButton = {
             if (state is TransactionsUiState.Success) {
-                FloatingActionButton(onClick = { showNewTransactionSheet = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.transactions_new))
-                }
+                Fab(onClick = { showNewTransactionSheet = true }, contentDescription = stringResource(R.string.transactions_new))
             }
         },
     ) { innerPadding ->

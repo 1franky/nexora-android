@@ -15,10 +15,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +40,7 @@ import com.nexora.android.data.account.AccountRepository
 import com.nexora.android.data.category.CategoryRepository
 import com.nexora.android.data.scheduledcharge.ScheduledCharge
 import com.nexora.android.data.scheduledcharge.ScheduledChargeRepository
+import com.nexora.android.ui.components.Fab
 
 /**
  * «Cargos programados» (A15): todos los del usuario, o solo los de una cuenta
@@ -77,9 +76,7 @@ fun ScheduledChargesScreen(
     Scaffold(
         floatingActionButton = {
             if (state is ScheduledChargesUiState.Success) {
-                FloatingActionButton(onClick = { creating = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.scheduled_charges_new))
-                }
+                Fab(onClick = { creating = true }, contentDescription = stringResource(R.string.scheduled_charges_new))
             }
         },
     ) { innerPadding ->

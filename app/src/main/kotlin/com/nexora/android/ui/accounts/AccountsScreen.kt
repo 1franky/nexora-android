@@ -17,13 +17,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventRepeat
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +47,7 @@ import com.nexora.android.data.account.AccountRepository
 import com.nexora.android.data.account.AccountStatus
 import com.nexora.android.data.account.AccountType
 import com.nexora.android.ui.common.formatCurrency
+import com.nexora.android.ui.components.Fab
 
 @Composable
 fun AccountsScreen(
@@ -73,9 +72,7 @@ fun AccountsScreen(
     Scaffold(
         floatingActionButton = {
             if (state is AccountsUiState.Success) {
-                FloatingActionButton(onClick = { showNewAccountSheet = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.accounts_new))
-                }
+                Fab(onClick = { showNewAccountSheet = true }, contentDescription = stringResource(R.string.accounts_new))
             }
         },
     ) { innerPadding ->

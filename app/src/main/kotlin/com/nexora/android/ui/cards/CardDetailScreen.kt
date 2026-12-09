@@ -62,6 +62,7 @@ import com.nexora.android.data.transaction.TransactionRepository
 import com.nexora.android.data.transaction.TransactionType
 import com.nexora.android.ui.common.formatCurrency
 import com.nexora.android.ui.common.formatDateShort
+import com.nexora.android.ui.components.nexoraOutlinedBorder
 import com.nexora.android.ui.scheduledcharges.CancelScheduledChargeDialog
 import com.nexora.android.ui.scheduledcharges.ScheduledBadge
 import com.nexora.android.ui.scheduledcharges.ScheduledChargeFormSheet
@@ -377,7 +378,7 @@ private fun CardDetailContent(
             }
 
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onRecordPurchase, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = onRecordPurchase, border = nexoraOutlinedBorder(), modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.AddShoppingCart, contentDescription = null, modifier = Modifier.height(18.dp))
                     Text(stringResource(R.string.cards_detail_record_purchase), modifier = Modifier.padding(start = 6.dp))
                 }
@@ -387,7 +388,7 @@ private fun CardDetailContent(
                 }
             }
 
-            OutlinedButton(onClick = onNewInstallmentPlan, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            OutlinedButton(onClick = onNewInstallmentPlan, border = nexoraOutlinedBorder(), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 Icon(Icons.Filled.EventRepeat, contentDescription = null, modifier = Modifier.height(18.dp))
                 Text(stringResource(R.string.installments_new_plan), modifier = Modifier.padding(start = 6.dp))
             }

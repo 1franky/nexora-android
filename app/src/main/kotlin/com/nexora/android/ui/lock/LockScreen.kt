@@ -80,7 +80,7 @@ fun LockScreen(
         Box(
             modifier = Modifier
                 .size(64.dp)
-                .background(NexoraExtendedTheme.colors.accentContainer, RoundedCornerShape(20.dp)),
+                .background(NexoraExtendedTheme.colors.primarySoft, RoundedCornerShape(20.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

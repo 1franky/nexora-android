@@ -62,6 +62,7 @@ import com.nexora.android.data.sat.SatCertificateStatus
 import com.nexora.android.data.sat.SatRepository
 import com.nexora.android.ui.common.formatDateShort
 import com.nexora.android.ui.common.formatDateTimeShort
+import com.nexora.android.ui.components.nexoraOutlinedBorder
 import com.nexora.android.ui.login.nexoraFieldColors
 import com.nexora.android.ui.theme.NexoraExtendedTheme
 import java.time.Instant
@@ -164,7 +165,7 @@ private fun SatOnboardingForm(viewModel: SatConnectionViewModel) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(NexoraExtendedTheme.colors.accentContainer, RoundedCornerShape(12.dp))
+                .background(NexoraExtendedTheme.colors.primarySoft, RoundedCornerShape(12.dp))
                 .padding(12.dp),
         ) {
             Text(stringResource(R.string.sat_connection_consent), style = MaterialTheme.typography.bodySmall)
@@ -246,7 +247,7 @@ private fun FilePickerRow(label: String, fileName: String?, onPick: () -> Unit) 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = onPick) {
+            OutlinedButton(onClick = onPick, border = nexoraOutlinedBorder()) {
                 Text(stringResource(R.string.sat_connection_select_file))
             }
             if (fileName != null) {
@@ -333,6 +334,7 @@ private fun SatStatusPanel(
                 modifier = Modifier.weight(1f),
             )
         }
+        val canSyncRange = !viewModel.isSyncing && rangeFrom != null && rangeTo != null
         OutlinedButton(
             onClick = {
                 val from = rangeFrom
@@ -341,7 +343,8 @@ private fun SatStatusPanel(
                     viewModel.sync(isoStartOfDay(from), isoEndOfDay(to), syncQueued, syncStarted, syncError)
                 }
             },
-            enabled = !viewModel.isSyncing && rangeFrom != null && rangeTo != null,
+            enabled = canSyncRange,
+            border = nexoraOutlinedBorder(enabled = canSyncRange),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.sat_status_sync_range_submit))
@@ -360,6 +363,7 @@ private fun SatStatusPanel(
         OutlinedButton(
             onClick = viewModel::requestDelete,
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            border = nexoraOutlinedBorder(),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.sat_status_delete_connection))
