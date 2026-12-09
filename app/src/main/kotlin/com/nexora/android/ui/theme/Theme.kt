@@ -71,8 +71,7 @@ private val DarkExtended = NexoraExtendedColors(
 private val LocalNexoraExtendedColors = staticCompositionLocalOf { LightExtended }
 
 /*
- * outline (M3) = borde de controles (OutlinedTextField) → textTertiary, que sí se ve
- * sobre blanco; outlineVariant (M3) = divisores y bordes decorativos → el token
+ * outline (M3) = borde de controles (OutlinedTextField) → fieldOutline (≥ 3:1); outlineVariant (M3) = divisores y bordes decorativos → el token
  * `outline` del plan. surfaceContainer* se fijan todos: sin ellos M3 usa su paleta
  * base (tintes lilas) en hojas, diálogos, menús y date pickers.
  */
@@ -96,7 +95,7 @@ private val LightScheme = lightColorScheme(
     surfaceContainer = LightSurface,
     surfaceContainerHigh = LightSurfaceRaised,
     surfaceContainerHighest = LightSurfaceMuted,
-    outline = LightTextTertiary,
+    outline = LightFieldOutline,
     outlineVariant = LightOutline,
     error = LightExpense,
     onError = LightOnPrimary,
@@ -122,7 +121,7 @@ private val DarkScheme = darkColorScheme(
     surfaceContainer = DarkSurface,
     surfaceContainerHigh = DarkSurfaceRaised,
     surfaceContainerHighest = DarkSurfaceMuted,
-    outline = DarkTextTertiary,
+    outline = DarkFieldOutline,
     outlineVariant = DarkOutline,
     error = DarkExpense,
     onError = DarkBackground,
