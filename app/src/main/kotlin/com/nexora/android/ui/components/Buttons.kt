@@ -1,5 +1,6 @@
 package com.nexora.android.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.nexora.android.ui.theme.NexoraExtendedTheme
+
+/** Opacidad de M3 para el borde de un botón contorneado deshabilitado. */
+private const val DISABLED_BORDER_ALPHA = 0.12f
+
+/**
+ * Borde de OutlinedButton. M3 1.4 lo pinta con `outlineVariant`, que en este tema es
+ * el `outline` decorativo del plan (#E6E8EF): sobre el fondo gris el botón casi no
+ * se ve. Aquí se usa `outline` (= fieldOutline, ≥ 3:1), igual que el borde de los
+ * campos. Uso: `OutlinedButton(border = nexoraOutlinedBorder(enabled), …)`.
+ */
+@Composable
+fun nexoraOutlinedBorder(enabled: Boolean = true): BorderStroke {
+    val color = MaterialTheme.colorScheme.outline
+    return BorderStroke(1.dp, if (enabled) color else color.copy(alpha = DISABLED_BORDER_ALPHA))
+}
 
 enum class PillVariant { PRIMARY, TONAL, DANGER }
 
