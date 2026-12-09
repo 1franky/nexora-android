@@ -14,6 +14,11 @@ class ProgressLevelTest {
     }
 
     @Test
+    fun `el porcentaje se redondea al entero mas cercano, no se trunca`() {
+        assertEquals(67, progressOf(used = 2.0, total = 3.0).percent)
+    }
+
+    @Test
     fun `justo antes del umbral sigue sano y en el umbral pasa a alerta`() {
         assertEquals(ProgressLevel.HEALTHY, progressOf(used = 79.9, total = 100.0).level)
         assertEquals(ProgressLevel.WARNING, progressOf(used = 80.0, total = 100.0).level)

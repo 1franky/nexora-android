@@ -30,6 +30,13 @@ class PaletteSelectionTest {
     }
 
     @Test
+    fun `un hash negativo usa modulo positivo, no el valor absoluto del resto`() {
+        // "categoria-negativa".hashCode() == -551004277: floorMod da 3 con 8 tonos,
+        // mientras que abs(h % 8) daría 5 — web debe replicar floorMod, no abs.
+        assertEquals(CategoryHue.entries[3], categoryHueFor("categoria-negativa"))
+    }
+
+    @Test
     fun `distintos ids reparten colores distintos`() {
         val hues = (1..50).map { categoryHueFor("categoria-$it") }.toSet()
         assertEquals(CategoryHue.entries.toSet(), hues)
@@ -39,6 +46,7 @@ class PaletteSelectionTest {
     fun `un color guardado gana sobre el hash, sin importar mayusculas`() {
         assertEquals(CategoryHue.TEAL, categoryHueFor("abc", saved = "teal"))
         assertEquals(CategoryHue.PINK, categoryHueFor("abc", saved = "PINK"))
+        assertEquals(CategoryHue.AMBER, categoryHueFor("abc", saved = " amber "))
         assertEquals(CardGradient.GRAPHITE, cardGradientFor("abc", saved = "Graphite"))
     }
 
