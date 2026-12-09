@@ -278,7 +278,7 @@ private fun StatCard(
     modifier: Modifier = Modifier,
     caption: String? = null,
 ) {
-    val background = if (accent) NexoraExtendedTheme.colors.accentContainer else MaterialTheme.colorScheme.surface
+    val background = if (accent) NexoraExtendedTheme.colors.primarySoft else MaterialTheme.colorScheme.surface
     Column(
         modifier = modifier
             .background(background, RoundedCornerShape(20.dp))

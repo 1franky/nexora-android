@@ -164,7 +164,7 @@ private fun SatOnboardingForm(viewModel: SatConnectionViewModel) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(NexoraExtendedTheme.colors.accentContainer, RoundedCornerShape(12.dp))
+                .background(NexoraExtendedTheme.colors.primarySoft, RoundedCornerShape(12.dp))
                 .padding(12.dp),
         ) {
             Text(stringResource(R.string.sat_connection_consent), style = MaterialTheme.typography.bodySmall)
