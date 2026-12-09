@@ -15,7 +15,6 @@ import com.nexora.android.data.transaction.TransactionRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 import java.time.YearMonth
 
 data class MonthExpensesData(
@@ -56,7 +55,7 @@ class MonthExpensesViewModel(
 
                     val thisMonth = YearMonth.now()
                     val monthTransactions = transactionsDeferred.await()
-                        .filter { it.type in EXPENSE_TYPES && it.date.inMonth(thisMonth) }
+                        .filter { tx -> tx.type in EXPENSE_TYPES && tx.localDateOrNull()?.let { YearMonth.from(it) } == thisMonth }
                         .sortedByDescending { it.date }
                     val accounts: List<Account> = accountsDeferred.await()
                     val categories: List<Category> = categoriesDeferred.await()
@@ -74,10 +73,4 @@ class MonthExpensesViewModel(
             }
         }
     }
-}
-
-private fun String.inMonth(month: YearMonth): Boolean = try {
-    YearMonth.from(LocalDate.parse(this)) == month
-} catch (_: Exception) {
-    false
 }

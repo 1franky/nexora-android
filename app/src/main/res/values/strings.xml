@@ -39,7 +39,6 @@
     <!-- Dashboard -->
     <string name="dashboard_net_worth">Patrimonio neto</string>
     <string name="dashboard_available">Disponible</string>
-    <string name="dashboard_expenses_this_month">Gastos del mes</string>
     <string name="dashboard_quincena">Quincena</string>
     <string name="dashboard_quick_actions">Acciones rápidas</string>
     <string name="dashboard_action_income">Ingreso</string>
@@ -90,7 +89,6 @@
     <!-- Resúmenes del dashboard (accesos de Próximo pago / Gastos del mes / Quincena) -->
     <string name="upcoming_payments_title">Próximos pagos</string>
     <string name="upcoming_payments_empty">No tienes pagos en los próximos 30 días.</string>
-    <string name="upcoming_payments_due_date">Vence</string>
     <string name="month_expenses_title">Gastos del mes</string>
     <string name="month_expenses_empty">Todavía no tienes gastos ni compras este mes.</string>
     <string name="month_expenses_load_error">No se pudieron cargar los gastos del mes.</string>

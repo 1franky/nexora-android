@@ -290,6 +290,7 @@ private fun AuthenticatedAwareNavHost(
                 composable(NexoraDestination.UpcomingPayments.route) {
                     UpcomingPaymentsScreen(
                         dashboardRepository = container.dashboardRepository,
+                        scheduledChargeRepository = container.scheduledChargeRepository,
                         onNavigateBack = { navController.popBackStack() },
                         onCardClick = { cardId -> navController.navigate(NexoraDestination.CardDetail.routeFor(cardId)) },
                     )
