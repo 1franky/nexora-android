@@ -28,7 +28,7 @@ import com.nexora.android.data.account.AccountRepository
 import com.nexora.android.data.category.CategoryRepository
 import com.nexora.android.data.transaction.Transaction
 import com.nexora.android.data.transaction.TransactionRepository
-import com.nexora.android.ui.common.formatCurrency
+import com.nexora.android.ui.common.formatAmount
 import com.nexora.android.ui.common.groupByDay
 import com.nexora.android.ui.common.movementSubtitle
 import com.nexora.android.ui.components.AppCard
@@ -85,7 +85,7 @@ private fun MonthExpensesContent(data: MonthExpensesData, today: LocalDate) {
         item {
             HeroSummaryCard(
                 label = stringResource(R.string.home_spent_in, today.month.getDisplayName(TextStyle.FULL_STANDALONE, locale).lowercase(locale)),
-                amount = formatCurrency(data.transactions.sumOf { it.amount }),
+                amount = formatAmount(data.transactions.sumOf { it.amount }),
                 supporting = pluralStringResource(R.plurals.home_expense_count, data.transactions.size, data.transactions.size),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -122,7 +122,7 @@ private fun ExpenseRow(transaction: Transaction, data: MonthExpensesData) {
         hue = categoryHueFor(transaction.categoryId ?: transaction.id),
         title = title,
         subtitle = movementSubtitle(date = null, time = null, method = data.accountNameById[transaction.accountId]),
-        amount = "-${formatCurrency(transaction.amount)}",
+        amount = "-${formatAmount(transaction.amount)}",
         badge = transaction.scheduledChargeId?.let { stringResource(R.string.scheduled_charges_badge) },
     )
 }

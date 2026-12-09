@@ -67,7 +67,7 @@ import com.nexora.android.data.dashboard.DashboardRepository
 import com.nexora.android.data.dashboard.UpcomingCardPayment
 import com.nexora.android.data.scheduledcharge.ScheduledChargeRepository
 import com.nexora.android.data.transaction.TransactionRepository
-import com.nexora.android.ui.common.formatCurrency
+import com.nexora.android.ui.common.formatAmount
 import com.nexora.android.ui.common.formatDateShort
 import com.nexora.android.ui.components.AppCard
 import com.nexora.android.ui.components.CircleIconButton
@@ -158,7 +158,7 @@ private class DashboardActions(
 private fun DashboardContent(data: DashboardData, today: LocalDate, actions: DashboardActions) {
     val dashboard = data.dashboard
     var hidden by rememberSaveable { mutableStateOf(false) }
-    val money: (Double) -> String = { if (hidden) HIDDEN_AMOUNT else formatCurrency(it) }
+    val money: (Double) -> String = { if (hidden) HIDDEN_AMOUNT else formatAmount(it) }
 
     val summary = remember(data.transactions, today) { spendingSummary(data.transactions, today) }
     val week = remember(data.transactions, today) { lastSevenDays(data.transactions, today) }

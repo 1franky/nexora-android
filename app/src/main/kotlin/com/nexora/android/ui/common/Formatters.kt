@@ -1,5 +1,9 @@
 package com.nexora.android.ui.common
 
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -53,4 +57,25 @@ fun formatDateTimeShort(isoDateTime: String): String = try {
     instant.atZone(ZoneId.systemDefault()).format(dateTimeShortFormatter).replace(".", "")
 } catch (_: Exception) {
     isoDateTime
+}
+
+private val esMxSymbols = DecimalFormatSymbols(Locale.forLanguageTag("es-MX"))
+
+/**
+ * Monto con centavos solo cuando los hay (misma regla que nexora-web): "$202.50",
+ * "$4,384.30", pero "$95" y "$14,500". Se redondea a centavos (mitad hacia arriba)
+ * con BigDecimal desde la representación decimal más corta del Double, así que el
+ * ruido de punto flotante (0.1 + 0.2) no aparece como decimales. El signo va
+ * delante del símbolo ("-$22.50") y un monto que redondea a cero no lleva signo.
+ *
+ * Variante de [formatCurrency] para el rediseño: las pantallas que aún usan
+ * [formatCurrency] la adoptan en su fase.
+ */
+fun formatAmount(value: Double): String {
+    val cents = BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP)
+    val absolute = cents.abs()
+    val hasCents = absolute.remainder(BigDecimal.ONE).signum() != 0
+    val digits = DecimalFormat(if (hasCents) "#,##0.00" else "#,##0", esMxSymbols).format(absolute)
+    val sign = if (cents.signum() < 0) "-" else ""
+    return "$sign$$digits"
 }

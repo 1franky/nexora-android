@@ -25,7 +25,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.nexora.android.R
 import com.nexora.android.data.dashboard.DashboardRepository
 import com.nexora.android.data.scheduledcharge.ScheduledChargeRepository
-import com.nexora.android.ui.common.formatCurrency
+import com.nexora.android.ui.common.formatAmount
 import com.nexora.android.ui.components.AppCard
 import com.nexora.android.ui.components.EmptyState
 import com.nexora.android.ui.components.NexoraPreviews
@@ -94,7 +94,7 @@ internal fun UpcomingList(
             AppCard(Modifier.fillMaxWidth()) {
                 Text(totalLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    formatCurrency(items.sumOf { it.amount }),
+                    formatAmount(items.sumOf { it.amount }),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 4.dp),
@@ -112,7 +112,7 @@ internal fun UpcomingList(
                     UpcomingItemRow(
                         item = item,
                         today = today,
-                        amount = formatCurrency(item.amount),
+                        amount = formatAmount(item.amount),
                         modifier = if (clickable) Modifier.clickable { onCardClick(item.id) } else Modifier,
                     )
                 }
