@@ -37,14 +37,11 @@
     <string name="notifications_content_description">Notificaciones</string>
 
     <!-- Dashboard -->
-    <string name="dashboard_greeting">Hola,</string>
     <string name="dashboard_net_worth">Patrimonio neto</string>
     <string name="dashboard_available">Disponible</string>
-    <string name="dashboard_debt">Deuda</string>
-    <string name="dashboard_next_payment">Próximo pago</string>
     <string name="dashboard_expenses_this_month">Gastos del mes</string>
     <string name="dashboard_quincena">Quincena</string>
-    <string name="dashboard_quick_actions">ACCIONES RÁPIDAS</string>
+    <string name="dashboard_quick_actions">Acciones rápidas</string>
     <string name="dashboard_action_income">Ingreso</string>
     <string name="dashboard_action_expense">Gasto</string>
     <string name="dashboard_action_transfer">Transferir</string>
@@ -52,10 +49,47 @@
     <string name="dashboard_action_pay">Pagar</string>
     <string name="dashboard_action_scheduled_charges">Programados</string>
     <string name="dashboard_load_error">No se pudo cargar el dashboard.</string>
+    <!-- A16.2: Inicio rediseñado -->
+    <string name="home_greeting_morning">Buenos días</string>
+    <string name="home_greeting_afternoon">Buenas tardes</string>
+    <string name="home_greeting_night">Buenas noches</string>
+    <string name="home_hide_amounts">Ocultar montos</string>
+    <string name="home_show_amounts">Mostrar montos</string>
+    <string name="home_spent_in">Gastado en %1$s</string>
+    <plurals name="home_expense_count">
+        <item quantity="one">%d gasto</item>
+        <item quantity="other">%d gastos</item>
+    </plurals>
+    <string name="home_income_month">Ingresos del mes</string>
+    <string name="home_balance_month">Balance del mes</string>
+    <string name="home_today">Hoy</string>
+    <string name="home_this_week">Esta semana</string>
+    <string name="home_daily_average">Prom. diario</string>
+    <string name="home_next_card_payment">Próximo pago de tarjeta</string>
+    <string name="home_due_today">Vence hoy</string>
+    <string name="home_due_tomorrow">Vence mañana</string>
+    <plurals name="home_due_in_days">
+        <item quantity="one">Vence en %d día</item>
+        <item quantity="other">Vence en %d días</item>
+    </plurals>
+    <plurals name="home_overdue_days">
+        <item quantity="one">Venció hace %d día</item>
+        <item quantity="other">Venció hace %d días</item>
+    </plurals>
+    <string name="home_upcoming_window">30 días: %1$s</string>
+    <string name="home_tomorrow">Mañana</string>
+    <string name="home_yesterday">Ayer</string>
+    <string name="home_last_7_days">Últimos 7 días</string>
+    <string name="home_chart_max">máx %1$s</string>
+    <string name="home_chart_today">Hoy: %1$s</string>
+    <string name="home_card_debt">Deuda de tarjetas</string>
+    <string name="home_card_payment">Pago de tarjeta</string>
+    <string name="upcoming_payments_window_total">Próximos 30 días</string>
+    <string name="upcoming_payments_subtitle">Tarjetas y cargos programados</string>
 
     <!-- Resúmenes del dashboard (accesos de Próximo pago / Gastos del mes / Quincena) -->
     <string name="upcoming_payments_title">Próximos pagos</string>
-    <string name="upcoming_payments_empty">No tienes pagos de tarjeta próximos.</string>
+    <string name="upcoming_payments_empty">No tienes pagos en los próximos 30 días.</string>
     <string name="upcoming_payments_due_date">Vence</string>
     <string name="month_expenses_title">Gastos del mes</string>
     <string name="month_expenses_empty">Todavía no tienes gastos ni compras este mes.</string>

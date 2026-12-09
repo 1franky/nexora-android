@@ -9,12 +9,25 @@ import com.nexora.android.data.auth.AuthRepository
 import com.nexora.android.data.common.ApiException
 import com.nexora.android.data.dashboard.DashboardRepository
 import com.nexora.android.data.dashboard.DashboardResponse
-import com.nexora.android.data.user.UserRepository
+import com.nexora.android.data.scheduledcharge.ScheduledCharge
+import com.nexora.android.data.scheduledcharge.ScheduledChargeRepository
+import com.nexora.android.data.transaction.Transaction
+import com.nexora.android.data.transaction.TransactionRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-data class DashboardData(val displayName: String, val dashboard: DashboardResponse)
+/**
+ * Lo que necesita el Inicio: el resumen del dashboard más los movimientos (para
+ * Hoy / Esta semana / Prom. diario y los últimos 7 días) y los cargos programados
+ * (para los próximos pagos a 30 días). Todo sale de endpoints que ya existen y
+ * pasan por la caché offline.
+ */
+data class DashboardData(
+    val dashboard: DashboardResponse,
+    val transactions: List<Transaction>,
+    val scheduledCharges: List<ScheduledCharge>,
+)
 
 sealed interface DashboardUiState {
     data object Loading : DashboardUiState
@@ -24,7 +37,8 @@ sealed interface DashboardUiState {
 
 class DashboardViewModel(
     private val dashboardRepository: DashboardRepository,
-    private val userRepository: UserRepository,
+    private val transactionRepository: TransactionRepository,
+    private val scheduledChargeRepository: ScheduledChargeRepository,
     private val authRepository: AuthRepository,
 ) : ViewModel() {
 
@@ -36,9 +50,10 @@ class DashboardViewModel(
             uiState = DashboardUiState.Loading
             uiState = try {
                 coroutineScope {
-                    val userDeferred = async { userRepository.getCurrentUser(fallbackError) }
-                    val dashboardDeferred = async { dashboardRepository.getDashboard(fallbackError) }
-                    DashboardUiState.Success(DashboardData(userDeferred.await().displayName, dashboardDeferred.await()))
+                    val dashboard = async { dashboardRepository.getDashboard(fallbackError) }
+                    val transactions = async { transactionRepository.listTransactions(null, fallbackError) }
+                    val charges = async { scheduledChargeRepository.list(null, fallbackError) }
+                    DashboardUiState.Success(DashboardData(dashboard.await(), transactions.await(), charges.await()))
                 }
             } catch (e: ApiException) {
                 DashboardUiState.Error(e.message ?: fallbackError)
