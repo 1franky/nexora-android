@@ -3,12 +3,9 @@ package com.nexora.android.ui.dashboard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -64,7 +61,7 @@ fun MonthExpensesScreen(
     LaunchedEffect(Unit) { viewModel.load(fallbackError) }
     val today = remember { LocalDate.now() }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
+    Column(Modifier.fillMaxSize()) {
         PageHeader(
             title = stringResource(R.string.month_expenses_title),
             navigation = { BackButton(onNavigateBack) },

@@ -4,12 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EventAvailable
@@ -54,7 +51,7 @@ fun UpcomingPaymentsScreen(
     LaunchedEffect(Unit) { viewModel.load(fallbackError) }
     val today = remember { LocalDate.now() }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
+    Column(Modifier.fillMaxSize()) {
         PageHeader(
             title = stringResource(R.string.upcoming_payments_title),
             overline = stringResource(R.string.upcoming_payments_subtitle),

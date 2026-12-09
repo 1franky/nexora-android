@@ -1,10 +1,7 @@
 package com.nexora.android.ui.dashboard
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -39,7 +36,7 @@ fun QuincenaScreen(
     val quincena = remember(today) { currentQuincena(today) }
     val isFirstHalf = today.dayOfMonth <= 15
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
+    Column(Modifier.fillMaxSize()) {
         PageHeader(
             title = stringResource(R.string.quincena_title),
             overline = stringResource(if (isFirstHalf) R.string.quincena_subtitle_first_half else R.string.quincena_subtitle_second_half),
