@@ -18,6 +18,10 @@ private fun parseDateOrNull(text: String?): LocalDate? = try {
     null
 }
 
+/** El pago de una tarjeta como [UpcomingItem]; null si su fecha no se puede leer. */
+fun UpcomingCardPayment.toUpcomingItem(): UpcomingItem? =
+    dueDateOrNull()?.let { UpcomingItem(creditCardId, UpcomingKind.CARD_PAYMENT, creditCardName, it, expectedPayment) }
+
 /**
  * Pagos que vencen de hoy a [days] días (ambos incluidos), ordenados por fecha
  * y, el mismo día, por nombre.
@@ -33,11 +37,7 @@ fun upcomingWithin(
     days: Long = UPCOMING_WINDOW_DAYS,
 ): List<UpcomingItem> {
     val window = today..today.plusDays(days)
-    val cards = cardPayments.mapNotNull { payment ->
-        payment.dueDateOrNull()?.let {
-            UpcomingItem(payment.creditCardId, UpcomingKind.CARD_PAYMENT, payment.creditCardName, it, payment.expectedPayment)
-        }
-    }
+    val cards = cardPayments.mapNotNull { it.toUpcomingItem() }
     val charges = scheduledCharges
         .filter { it.status == ScheduledChargeStatus.ACTIVE && it.accountType != AccountType.CREDIT_CARD }
         .mapNotNull { charge ->
@@ -56,3 +56,13 @@ fun nextCardPayment(payments: List<UpcomingCardPayment>): UpcomingCardPayment? =
 
 /** Días de [today] a [date]; negativo si [date] ya pasó. */
 fun daysUntil(date: LocalDate, today: LocalDate): Long = ChronoUnit.DAYS.between(today, date)
+
+enum class RelativeDay { YESTERDAY, TODAY, TOMORROW }
+
+/** Nombre propio de [date] respecto a [today] ("Hoy", "Mañana", "Ayer"); null si es otro día. */
+fun relativeDay(date: LocalDate, today: LocalDate): RelativeDay? = when (daysUntil(date, today)) {
+    -1L -> RelativeDay.YESTERDAY
+    0L -> RelativeDay.TODAY
+    1L -> RelativeDay.TOMORROW
+    else -> null
+}

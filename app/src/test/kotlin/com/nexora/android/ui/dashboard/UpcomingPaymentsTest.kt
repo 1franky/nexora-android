@@ -135,4 +135,13 @@ class UpcomingPaymentsTest {
         assertEquals(30L, daysUntil(LocalDate.of(2027, 1, 8), today))
         assertEquals(-4L, daysUntil(LocalDate.of(2026, 12, 5), today))
     }
+
+    @Test
+    fun `hoy, manana y ayer tienen nombre propio y el resto no`() {
+        assertEquals(RelativeDay.TODAY, relativeDay(today, today))
+        assertEquals(RelativeDay.TOMORROW, relativeDay(LocalDate.of(2026, 12, 10), today))
+        assertEquals(RelativeDay.YESTERDAY, relativeDay(LocalDate.of(2026, 12, 8), today))
+        assertNull(relativeDay(LocalDate.of(2026, 12, 11), today))
+        assertNull(relativeDay(LocalDate.of(2026, 12, 7), today))
+    }
 }
