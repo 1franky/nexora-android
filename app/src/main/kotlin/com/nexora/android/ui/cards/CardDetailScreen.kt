@@ -357,7 +357,7 @@ private fun CardDetailContent(
             )
         }
 
-        // Pago: fecha límite, corte y monto, con las acciones en píldora (las mismas tres de antes).
+        // Pago: fecha límite, corte y monto, con las acciones en píldora (las mismas tres de antes), una por fila.
         item {
             AppCard(Modifier.fillMaxWidth().padding(top = 14.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
@@ -381,22 +381,21 @@ private fun CardDetailContent(
                     icon = Icons.Outlined.Payments,
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 )
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PillButton(
-                        text = stringResource(R.string.cards_detail_record_purchase),
-                        onClick = onRecordPurchase,
-                        variant = PillVariant.TONAL,
-                        icon = Icons.Outlined.AddShoppingCart,
-                        modifier = Modifier.weight(1f),
-                    )
-                    PillButton(
-                        text = stringResource(R.string.installments_new_plan),
-                        onClick = onNewInstallmentPlan,
-                        variant = PillVariant.TONAL,
-                        icon = Icons.Outlined.EventRepeat,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                // Apiladas a todo el ancho para que cada texto quepa en una línea.
+                PillButton(
+                    text = stringResource(R.string.cards_detail_record_purchase),
+                    onClick = onRecordPurchase,
+                    variant = PillVariant.TONAL,
+                    icon = Icons.Outlined.AddShoppingCart,
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                )
+                PillButton(
+                    text = stringResource(R.string.installments_new_plan),
+                    onClick = onNewInstallmentPlan,
+                    variant = PillVariant.TONAL,
+                    icon = Icons.Outlined.EventRepeat,
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                )
             }
         }
 
