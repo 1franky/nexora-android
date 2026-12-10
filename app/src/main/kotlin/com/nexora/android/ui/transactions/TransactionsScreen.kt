@@ -1,6 +1,5 @@
 package com.nexora.android.ui.transactions
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,24 +8,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -37,34 +26,50 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.nexora.android.R
-import com.nexora.android.data.account.Account
 import com.nexora.android.data.account.AccountRepository
 import com.nexora.android.data.account.AccountStatus
-import com.nexora.android.data.category.Category
 import com.nexora.android.data.category.CategoryRepository
 import com.nexora.android.data.transaction.Transaction
 import com.nexora.android.data.transaction.TransactionRepository
-import com.nexora.android.data.transaction.TransactionType
-import com.nexora.android.ui.common.formatCurrency
-import com.nexora.android.ui.common.formatDateShort
+import com.nexora.android.ui.common.formatAmount
+import com.nexora.android.ui.common.groupByDay
+import com.nexora.android.ui.components.AppCard
+import com.nexora.android.ui.components.EmptyState
 import com.nexora.android.ui.components.Fab
-import com.nexora.android.ui.scheduledcharges.ScheduledBadge
-import com.nexora.android.ui.theme.NexoraExtendedTheme
+import com.nexora.android.ui.components.FilterChips
+import com.nexora.android.ui.components.PageHeader
+import com.nexora.android.ui.components.Segment
+import com.nexora.android.ui.components.SegmentedControl
+import com.nexora.android.ui.dashboard.ErrorState
+import com.nexora.android.ui.dashboard.LoadingState
+import com.nexora.android.ui.dashboard.dayLabel
+import com.nexora.android.ui.dashboard.localDateOrNull
+import com.nexora.android.ui.dashboard.relativeDay
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-/** Editar solo aplica a lo que la propia hoja "Nuevo movimiento" crea; transferencias se editan borrando/recreando. */
-private val EDITABLE_TYPES = setOf(TransactionType.INCOME, TransactionType.EXPENSE)
+private val esMx: Locale = Locale.forLanguageTag("es-MX")
+private val dayTitleFormatter = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", esMx)
 
-/** Compra/pago de tarjeta se gestionan desde el detalle de la tarjeta, no desde Movimientos. */
-private val DELETABLE_TYPES = setOf(TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.TRANSFER)
+/**
+ * Aire al final de la lista para que el FAB (56 dp + 16 dp de margen) no tape el
+ * monto de la última fila; la barra inferior ya la descuenta el Scaffold de NexoraNavHost.
+ */
+private val FabClearance = 104.dp
+
+private const val VIEW_CALENDAR = 0
+private const val VIEW_DAY = 1
 
 @Composable
 fun TransactionsScreen(
@@ -88,6 +93,7 @@ fun TransactionsScreen(
     val state = viewModel.uiState
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             if (state is TransactionsUiState.Success) {
                 Fab(onClick = { showNewTransactionSheet = true }, contentDescription = stringResource(R.string.transactions_new))
@@ -96,19 +102,8 @@ fun TransactionsScreen(
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
             when (state) {
-                TransactionsUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-                is TransactionsUiState.Error -> Column(
-                    modifier = Modifier.fillMaxSize().padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(state.message, style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = { viewModel.load(fallbackError) }, modifier = Modifier.padding(top = 16.dp)) {
-                        Text(stringResource(R.string.retry))
-                    }
-                }
+                TransactionsUiState.Loading -> LoadingState()
+                is TransactionsUiState.Error -> ErrorState(state.message, onRetry = { viewModel.load(fallbackError) })
                 is TransactionsUiState.Success -> TransactionsContent(
                     state = state,
                     onSelectAccount = { viewModel.selectAccount(it, fallbackError) },
@@ -182,152 +177,135 @@ private fun TransactionsContent(
     onEdit: (Transaction) -> Unit,
     onDelete: (Transaction) -> Unit,
 ) {
-    var filterExpanded by remember { mutableStateOf(false) }
-    val accountNameById = remember(state.accounts) { state.accounts.associate { it.id to it.name } }
-    val categoryNameById = remember(state.categories) { state.categories.associate { it.id to it.name } }
+    val today = remember { LocalDate.now() }
+    var view by rememberSaveable { mutableStateOf(VIEW_CALENDAR) }
+    var monthText by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
+    val month = YearMonth.parse(monthText)
+    var selectedDay by remember { mutableStateOf(initialSelectedDay(month, today)) }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.transactions_title), style = MaterialTheme.typography.headlineSmall)
-            Box {
-                IconButton(onClick = { filterExpanded = true }) {
-                    Icon(Icons.Filled.FilterList, contentDescription = stringResource(R.string.transactions_filter_content_description))
-                }
-                DropdownMenu(expanded = filterExpanded, onDismissRequest = { filterExpanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.transactions_all_accounts)) },
-                        onClick = { filterExpanded = false; onSelectAccount(null) },
-                    )
-                    state.accounts.forEach { account ->
-                        DropdownMenuItem(
-                            text = { Text(account.name) },
-                            onClick = { filterExpanded = false; onSelectAccount(account.id) },
-                        )
-                    }
-                }
+    val names = remember(state.accounts, state.categories) {
+        MovementNames(state.accounts.associate { it.id to it.name }, state.categories.associate { it.id to it.name })
+    }
+    val showAccount = state.selectedAccountId == null
+    val row: @Composable (Transaction) -> Unit = { transaction ->
+        val actions = movementActions(transaction.type)
+        TransactionMovementRow(
+            transaction = transaction,
+            names = names,
+            showAccount = showAccount,
+            onEdit = if (MovementAction.EDIT in actions) ({ onEdit(transaction) }) else null,
+            onDelete = if (MovementAction.DELETE in actions) ({ onDelete(transaction) }) else null,
+        )
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = FabClearance),
+    ) {
+        item { PageHeader(title = stringResource(R.string.transactions_title)) }
+        item {
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SegmentedControl(
+                    segments = listOf(
+                        Segment(stringResource(R.string.transactions_view_calendar), Icons.Outlined.CalendarMonth),
+                        Segment(stringResource(R.string.transactions_view_day), Icons.AutoMirrored.Outlined.ViewList),
+                    ),
+                    selectedIndex = view,
+                    onSelect = { view = it },
+                )
+                // Filtro por cuenta (antes un menú escondido tras un ícono): "Todas" + cada cuenta.
+                val accountIds = listOf<String?>(null) + state.accounts.map { it.id }
+                FilterChips(
+                    options = listOf(stringResource(R.string.transactions_all_accounts)) + state.accounts.map { it.name },
+                    selectedIndex = accountIds.indexOf(state.selectedAccountId).coerceAtLeast(0),
+                    onSelect = { onSelectAccount(accountIds[it]) },
+                )
             }
         }
 
-        if (state.transactions.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    stringResource(R.string.transactions_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
-                items(state.transactions, key = { it.id }) { transaction ->
-                    TransactionRow(
-                        transaction = transaction,
-                        accountName = accountNameById[transaction.accountId],
-                        relatedLabel = resolveRelatedLabel(transaction, categoryNameById),
-                        counterAccountName = transaction.counterAccountId?.let { accountNameById[it] },
-                        showAccount = state.selectedAccountId == null,
-                        onEdit = if (transaction.type in EDITABLE_TYPES) ({ onEdit(transaction) }) else null,
-                        onDelete = if (transaction.type in DELETABLE_TYPES) ({ onDelete(transaction) }) else null,
+        if (view == VIEW_CALENDAR) {
+            val totals = dailyExpenseTotals(state.transactions, month)
+            item {
+                Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
+                    MovementCalendarCard(
+                        month = month,
+                        totals = totals,
+                        today = today,
+                        selected = selectedDay,
+                        onMonthChange = {
+                            monthText = it.toString()
+                            selectedDay = initialSelectedDay(it, today)
+                        },
+                        onDayClick = { selectedDay = toggleDay(selectedDay, it) },
                     )
                 }
             }
+            item {
+                Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
+                    SelectedDayCard(selectedDay, totals, state.transactions, today, row)
+                }
+            }
+        } else if (state.transactions.isEmpty()) {
+            item {
+                AppCard(Modifier.padding(20.dp).fillMaxWidth()) {
+                    EmptyState(icon = Icons.AutoMirrored.Outlined.ReceiptLong, title = stringResource(R.string.transactions_empty))
+                }
+            }
+        } else {
+            val groups = groupByDay(state.transactions) { it.localDateOrNull() ?: LocalDate.MIN }
+            item { Box(Modifier.padding(top = 6.dp)) }
+            movementDayGroups(groups, today, Modifier.padding(horizontal = 20.dp), row)
         }
     }
 }
 
-/** Categoría o comercio de un movimiento propio (INCOME/EXPENSE/CREDIT_CARD_PURCHASE) — null en TRANSFER/CREDIT_CARD_PAYMENT, que en vez de esto usan [counterAccountName] en [TransactionRow]. */
+@Composable
+private fun SelectedDayCard(
+    day: LocalDate?,
+    totals: Map<LocalDate, Double>,
+    transactions: List<Transaction>,
+    today: LocalDate,
+    row: @Composable (Transaction) -> Unit,
+) {
+    if (day == null) {
+        AppCard(Modifier.fillMaxWidth()) {
+            EmptyState(icon = Icons.Outlined.TouchApp, title = stringResource(R.string.transactions_pick_day))
+        }
+        return
+    }
+    val dayTransactions = transactionsOn(transactions, day)
+    AppCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                // "Hoy" / "Ayer" / "Mañana" encima de la fecha; otro día ya lo dice el título.
+                if (relativeDay(day, today) != null) {
+                    Text(dayLabel(day, today), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(day.format(dayTitleFormatter).replaceFirstChar { it.titlecase(esMx) }, style = MaterialTheme.typography.titleMedium)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(stringResource(R.string.transactions_day_total), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(formatAmount(totals[day] ?: 0.0), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        Box(Modifier.padding(top = 8.dp))
+        if (dayTransactions.isEmpty()) {
+            Text(
+                stringResource(R.string.transactions_day_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+        dayTransactions.forEachIndexed { index, transaction ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            row(transaction)
+        }
+    }
+}
+
+/** Categoría o comercio de un movimiento propio (INCOME/EXPENSE/CREDIT_CARD_PURCHASE); null en TRANSFER/CREDIT_CARD_PAYMENT, que usan la contraparte. */
 internal fun resolveRelatedLabel(
     transaction: Transaction,
     categoryNameById: Map<String, String>,
 ): String? = transaction.categoryId?.let { categoryNameById[it] } ?: transaction.merchant
-
-@Composable
-internal fun TransactionRow(
-    transaction: Transaction,
-    accountName: String?,
-    relatedLabel: String?,
-    counterAccountName: String?,
-    showAccount: Boolean,
-    onEdit: (() -> Unit)?,
-    onDelete: (() -> Unit)?,
-) {
-    val (icon, tint) = iconAndTintFor(transaction)
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            modifier = Modifier.size(40.dp).background(tint.copy(alpha = 0.14f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            // Transferencias y pagos de tarjeta (counterAccountName != null, sin categoría propia) no
-            // tienen "de qué se trata" propio: lo que hay es la otra cuenta involucrada. Viendo "todas
-            // las cuentas" (showAccount), el monto con signo pertenece a `accountName` — así que ese
-            // nombre va en negritas junto al monto, y la contraparte pasa a subtítulo con "a"/"de" según
-            // el signo. Antes se mostraba la contraparte en negritas y la cuenta propia como subtítulo:
-            // con dos filas por transferencia (una por cuenta) eso hacía parecer los signos invertidos,
-            // porque la cuenta destacada en cada fila era la que NO tenía ese monto (bug reportado).
-            val direction = counterAccountName?.let {
-                if (transaction.balanceEffect < 0) {
-                    stringResource(R.string.transactions_transfer_to, it)
-                } else {
-                    stringResource(R.string.transactions_transfer_from, it)
-                }
-            }
-            val title = if (counterAccountName != null && showAccount) accountName ?: direction else relatedLabel ?: direction
-            val subtitle = when {
-                counterAccountName != null && showAccount -> direction
-                counterAccountName != null -> formatDateShort(transaction.date)
-                showAccount -> accountName
-                else -> formatDateShort(transaction.date)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    title ?: formatDateShort(transaction.date),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                // A15: generado por un cargo programado (B14) — se edita/borra igual que cualquier otro.
-                if (transaction.scheduledChargeId != null) ScheduledBadge()
-            }
-            if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        val amountColor = when {
-            transaction.balanceEffect > 0 -> NexoraExtendedTheme.colors.income
-            transaction.balanceEffect < 0 -> NexoraExtendedTheme.colors.expense
-            else -> MaterialTheme.colorScheme.onSurface
-        }
-        val sign = if (transaction.balanceEffect >= 0) "+" else ""
-        Text(
-            "$sign${formatCurrency(transaction.balanceEffect)}",
-            style = MaterialTheme.typography.titleSmall,
-            color = amountColor,
-        )
-        if (onEdit != null) {
-            IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.action_edit), modifier = Modifier.size(16.dp))
-            }
-        }
-        if (onDelete != null) {
-            IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete), modifier = Modifier.size(16.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun iconAndTintFor(transaction: Transaction): Pair<ImageVector, androidx.compose.ui.graphics.Color> = when (transaction.type) {
-    TransactionType.INCOME -> Icons.Filled.ArrowDownward to NexoraExtendedTheme.colors.income
-    TransactionType.TRANSFER -> Icons.Filled.SwapHoriz to MaterialTheme.colorScheme.primary
-    else -> Icons.Filled.ArrowUpward to NexoraExtendedTheme.colors.expense
-}

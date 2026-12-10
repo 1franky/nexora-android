@@ -79,3 +79,22 @@ fun formatAmount(value: Double): String {
     val sign = if (cents.signum() < 0) "-" else ""
     return "$sign$$digits"
 }
+
+private val THOUSAND = BigDecimal(1_000)
+private val MILLION = BigDecimal(1_000_000)
+
+/**
+ * Monto corto para espacios chicos (celdas del calendario): "$512", "$1.5k",
+ * "$1.3M". Bajo mil se redondea a entero; desde mil, a un decimal que se omite
+ * si es cero. Si al redondear se llega al siguiente escalón, se usa ese ("$1k", "$1M").
+ */
+fun formatCompactAmount(value: Double): String {
+    val absolute = BigDecimal.valueOf(value).abs()
+    val sign = if (value < 0) "-" else ""
+    val units = absolute.setScale(0, RoundingMode.HALF_UP)
+    if (units < THOUSAND) return "$sign$$units"
+    val thousands = absolute.divide(THOUSAND).setScale(1, RoundingMode.HALF_UP)
+    if (thousands < THOUSAND) return "$sign$${thousands.stripTrailingZeros().toPlainString()}k"
+    val millions = absolute.divide(MILLION).setScale(1, RoundingMode.HALF_UP)
+    return "$sign$${millions.stripTrailingZeros().toPlainString()}M"
+}

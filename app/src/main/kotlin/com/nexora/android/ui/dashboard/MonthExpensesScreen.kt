@@ -5,14 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.ShoppingBag
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -30,16 +25,15 @@ import com.nexora.android.data.transaction.Transaction
 import com.nexora.android.data.transaction.TransactionRepository
 import com.nexora.android.ui.common.formatAmount
 import com.nexora.android.ui.common.groupByDay
-import com.nexora.android.ui.common.movementSubtitle
 import com.nexora.android.ui.components.AppCard
 import com.nexora.android.ui.components.EmptyState
 import com.nexora.android.ui.components.HeroSummaryCard
-import com.nexora.android.ui.components.MovementRow
 import com.nexora.android.ui.components.NexoraPreviews
 import com.nexora.android.ui.components.PageHeader
 import com.nexora.android.ui.components.PreviewSurface
-import com.nexora.android.ui.theme.categoryHueFor
-import com.nexora.android.ui.transactions.resolveRelatedLabel
+import com.nexora.android.ui.transactions.MovementNames
+import com.nexora.android.ui.transactions.TransactionMovementRow
+import com.nexora.android.ui.transactions.movementDayGroups
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -78,6 +72,7 @@ fun MonthExpensesScreen(
 private fun MonthExpensesContent(data: MonthExpensesData, today: LocalDate) {
     val groups = remember(data.transactions) { groupByDay(data.transactions) { it.localDateOrNull() ?: LocalDate.MIN } }
     val locale = Locale.forLanguageTag("es-MX")
+    val names = remember(data) { MovementNames(data.accountNameById, data.categoryNameById) }
     LazyColumn(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -97,34 +92,9 @@ private fun MonthExpensesContent(data: MonthExpensesData, today: LocalDate) {
                 }
             }
         }
-        items(groups, key = { it.date.toString() }) { group ->
-            Column {
-                SectionTitle(dayLabel(group.date, today), Modifier.padding(top = 10.dp))
-                AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-                    group.items.forEachIndexed { index, transaction ->
-                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        ExpenseRow(transaction, data)
-                    }
-                }
-            }
-        }
+        // Misma lista por día y misma fila que Movimientos (solo lectura: aquí no se edita).
+        movementDayGroups(groups, today) { TransactionMovementRow(it, names, showAccount = true) }
     }
-}
-
-@Composable
-private fun ExpenseRow(transaction: Transaction, data: MonthExpensesData) {
-    val title = resolveRelatedLabel(transaction, data.categoryNameById)
-        ?: transaction.description
-        ?: stringResource(R.string.dashboard_action_expense)
-    MovementRow(
-        icon = Icons.Outlined.ShoppingBag,
-        // Mismo color para la misma categoría en toda la app; sin categoría, el del movimiento.
-        hue = categoryHueFor(transaction.categoryId ?: transaction.id),
-        title = title,
-        subtitle = movementSubtitle(date = null, time = null, method = data.accountNameById[transaction.accountId]),
-        amount = "-${formatAmount(transaction.amount)}",
-        badge = transaction.scheduledChargeId?.let { stringResource(R.string.scheduled_charges_badge) },
-    )
 }
 
 @NexoraPreviews
