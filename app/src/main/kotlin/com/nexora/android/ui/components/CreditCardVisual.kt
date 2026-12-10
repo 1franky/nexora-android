@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Contactless
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nexora.android.R
@@ -39,6 +41,8 @@ private val ChipGold = Brush.linearGradient(listOf(Color(0xFFF5D67B), Color(0xFF
  * Tarjeta de crédito "física": degradado por tarjeta (ver cardGradientFor), etiqueta
  * CRÉDITO, nombre, ícono contactless, chip dorado opcional (detalle), disponible,
  * usado / límite y barra blanca de uso. Los montos llegan ya formateados.
+ * Opcionales: [subtitle] (banco · últimos 4), [badge] ("Archivada") y [onEdit], que
+ * pone un botón de editar en lugar del ícono contactless.
  */
 @Composable
 fun CreditCardVisual(
@@ -48,7 +52,10 @@ fun CreditCardVisual(
     usedOfLimit: String,
     usage: Progress,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    badge: String? = null,
     showChip: Boolean = false,
+    onEdit: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     Column(
@@ -64,8 +71,35 @@ fun CreditCardVisual(
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.component_credit_label), style = MaterialTheme.typography.labelLarge, color = OnCardMuted)
                 Text(name, style = MaterialTheme.typography.titleLarge, color = OnCard, modifier = Modifier.padding(top = 2.dp))
+                if (subtitle != null) {
+                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = OnCardMuted)
+                }
             }
-            Icon(Icons.Outlined.Contactless, contentDescription = null, tint = OnCard)
+            if (badge != null) {
+                Text(
+                    badge,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = OnCard,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .background(Color.White.copy(alpha = 0.22f), NexoraShape.pill)
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                )
+            }
+            if (onEdit != null) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(NexoraShape.pill)
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .clickable(role = Role.Button, onClickLabel = stringResource(R.string.action_edit), onClick = onEdit),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.action_edit), tint = OnCard, modifier = Modifier.size(18.dp))
+                }
+            } else {
+                Icon(Icons.Outlined.Contactless, contentDescription = null, tint = OnCard)
+            }
         }
         if (showChip) {
             Box(Modifier.padding(top = 16.dp).size(width = 40.dp, height = 30.dp).background(ChipGold, RoundedCornerShape(6.dp)))
@@ -100,6 +134,8 @@ private fun CreditCardVisualPreview() = PreviewSurface {
         available = "$17,680",
         usedOfLimit = "$7,320 / $25,000",
         usage = progressOf(7_320.0, 25_000.0),
+        badge = "Archivada",
+        onEdit = {},
     )
     CreditCardVisual(
         name = "Nu",
@@ -107,6 +143,7 @@ private fun CreditCardVisualPreview() = PreviewSurface {
         available = "$8,550",
         usedOfLimit = "$3,450 / $12,000",
         usage = progressOf(3_450.0, 12_000.0),
+        subtitle = "Nu México · •••• 9876",
         showChip = true,
         modifier = Modifier.padding(top = 16.dp),
     )
