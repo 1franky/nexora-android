@@ -17,13 +17,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -46,6 +46,8 @@ import com.nexora.android.ui.components.EmptyState
 import com.nexora.android.ui.components.NexoraPreviews
 import com.nexora.android.ui.components.PageHeader
 import com.nexora.android.ui.components.PillBadge
+import com.nexora.android.ui.components.PillButton
+import com.nexora.android.ui.components.PillVariant
 import com.nexora.android.ui.components.PreviewSurface
 import com.nexora.android.ui.dashboard.ErrorState
 import com.nexora.android.ui.dashboard.LoadingState
@@ -71,12 +73,16 @@ fun NotificationsScreen(
         PageHeader(
             title = stringResource(R.string.notifications_title),
             overline = if (unread > 0) pluralStringResource(R.plurals.notifications_unread_count, unread, unread) else null,
-        ) {
-            if (unread > 0) {
-                TextButton(onClick = { viewModel.markAllAsRead(fallbackError) }) {
-                    Text(stringResource(R.string.notifications_mark_all_read))
-                }
-            }
+        )
+        // Debajo de la cabecera y no como acción: junto al título lo partía en dos líneas.
+        if (unread > 0) {
+            PillButton(
+                text = stringResource(R.string.notifications_mark_all_read),
+                onClick = { viewModel.markAllAsRead(fallbackError) },
+                variant = PillVariant.TONAL,
+                icon = Icons.Outlined.DoneAll,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+            )
         }
 
         when (state) {
