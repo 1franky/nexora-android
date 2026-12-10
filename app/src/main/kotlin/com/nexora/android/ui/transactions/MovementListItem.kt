@@ -51,7 +51,7 @@ import java.time.LocalDate
 /** Nombres que necesita una fila para mostrar cuenta, categoría y contraparte. */
 internal class MovementNames(val accountNameById: Map<String, String>, val categoryNameById: Map<String, String>)
 
-private fun MovementIcon.vector(): ImageVector = when (this) {
+internal fun MovementIcon.vector(): ImageVector = when (this) {
     MovementIcon.INCOME -> Icons.Outlined.ArrowDownward
     MovementIcon.EXPENSE -> Icons.Outlined.ShoppingBag
     MovementIcon.TRANSFER -> Icons.Outlined.SwapHoriz

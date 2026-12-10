@@ -177,6 +177,18 @@
     <string name="cards_available">Disponible</string>
     <string name="cards_limit">Límite</string>
     <string name="cards_next_payment">Próximo pago</string>
+    <string name="cards_payable">Por pagar</string>
+    <plurals name="cards_with_debt">
+        <item quantity="one">%d tarjeta con saldo</item>
+        <item quantity="other">%d tarjetas con saldo</item>
+    </plurals>
+    <string name="cards_credit_used">Crédito usado</string>
+    <string name="cards_credit_used_percent">Crédito usado %1$d%%</string>
+    <string name="cards_amount_of_limit">%1$s de %2$s</string>
+    <string name="cards_total_available">Disponible total: %1$s</string>
+    <string name="cards_closing_and_due">Corte día %1$d · Pago %2$s</string>
+    <string name="cards_next_closing">Corte %1$s</string>
+    <string name="cards_used_of_limit">%1$d%% de %2$s</string>
     <string name="cards_dialog_title">Nueva tarjeta</string>
     <string name="cards_edit_title">Editar tarjeta</string>
     <string name="cards_dialog_name">Nombre</string>

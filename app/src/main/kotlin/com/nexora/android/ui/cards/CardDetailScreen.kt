@@ -1,34 +1,26 @@
 package com.nexora.android.ui.cards
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddShoppingCart
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EventRepeat
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.outlined.AddShoppingCart
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EventRepeat
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,20 +31,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.nexora.android.R
-import com.nexora.android.data.account.Account
 import com.nexora.android.data.account.AccountRepository
 import com.nexora.android.data.account.AccountStatus
 import com.nexora.android.data.account.AccountType
-import com.nexora.android.data.category.Category
 import com.nexora.android.data.category.CategoryRepository
+import com.nexora.android.data.creditcard.CreditCard
 import com.nexora.android.data.creditcard.CreditCardRepository
+import com.nexora.android.data.creditcard.CreditCardStatus
 import com.nexora.android.data.installment.InstallmentPlan
 import com.nexora.android.data.installment.InstallmentRepository
 import com.nexora.android.data.scheduledcharge.ScheduledCharge
@@ -60,16 +51,36 @@ import com.nexora.android.data.scheduledcharge.ScheduledChargeRepository
 import com.nexora.android.data.transaction.Transaction
 import com.nexora.android.data.transaction.TransactionRepository
 import com.nexora.android.data.transaction.TransactionType
-import com.nexora.android.ui.common.formatCurrency
+import com.nexora.android.ui.common.formatAmount
 import com.nexora.android.ui.common.formatDateShort
-import com.nexora.android.ui.components.nexoraOutlinedBorder
+import com.nexora.android.ui.common.movementSubtitle
+import com.nexora.android.ui.components.AppCard
+import com.nexora.android.ui.components.CreditCardVisual
+import com.nexora.android.ui.components.EmptyState
+import com.nexora.android.ui.components.MovementRow
+import com.nexora.android.ui.components.NexoraPreviews
+import com.nexora.android.ui.components.PillButton
+import com.nexora.android.ui.components.PillVariant
+import com.nexora.android.ui.components.PreviewSurface
+import com.nexora.android.ui.components.ProgressBar
+import com.nexora.android.ui.components.progressOf
+import com.nexora.android.ui.dashboard.BackButton
+import com.nexora.android.ui.dashboard.ErrorState
+import com.nexora.android.ui.dashboard.LoadingState
+import com.nexora.android.ui.dashboard.SectionTitle
 import com.nexora.android.ui.scheduledcharges.CancelScheduledChargeDialog
-import com.nexora.android.ui.scheduledcharges.ScheduledBadge
 import com.nexora.android.ui.scheduledcharges.ScheduledChargeFormSheet
 import com.nexora.android.ui.scheduledcharges.ScheduledChargesSectionContent
 import com.nexora.android.ui.scheduledcharges.ScheduledChargesUiState
 import com.nexora.android.ui.scheduledcharges.ScheduledChargesViewModel
 import com.nexora.android.ui.theme.NexoraExtendedTheme
+import com.nexora.android.ui.theme.cardGradientFor
+import com.nexora.android.ui.theme.categoryHueFor
+import com.nexora.android.ui.transactions.MovementCard
+import com.nexora.android.ui.transactions.hueKeyFor
+import com.nexora.android.ui.transactions.movementIconFor
+import com.nexora.android.ui.transactions.signedAmount
+import com.nexora.android.ui.transactions.vector
 
 @Composable
 fun CardDetailScreen(
@@ -129,30 +140,15 @@ fun CardDetailScreen(
         ?.plans?.map { it.transactionId }?.toSet() ?: emptySet()
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                }
+        // Sin windowInsetsPadding: el Scaffold de NexoraNavHost ya aplica las barras del sistema (antes quedaban dobles).
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+                BackButton(onClick = onNavigateBack)
             }
 
             when (state) {
-                CardDetailUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-                is CardDetailUiState.Error -> Column(
-                    modifier = Modifier.fillMaxSize().padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(state.message, style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = { viewModel.load(fallbackError) }, modifier = Modifier.padding(top = 16.dp)) {
-                        Text(stringResource(R.string.retry))
-                    }
-                }
+                CardDetailUiState.Loading -> LoadingState()
+                is CardDetailUiState.Error -> ErrorState(state.message, onRetry = { viewModel.load(fallbackError) })
                 is CardDetailUiState.Success -> CardDetailContent(
                     state = state,
                     onRecordPurchase = { showPurchaseSheet = true },
@@ -345,59 +341,88 @@ private fun CardDetailContent(
     onCancelScheduledCharge: (ScheduledCharge) -> Unit,
 ) {
     val card = state.card
-    val usage = if (card.creditLimit > 0) (card.currentDebt / card.creditLimit).coerceIn(0.0, 1.0).toFloat() else 0f
+    val usage = progressOf(card.currentDebt, card.creditLimit)
     val categoryNameById = remember(state.categories) { state.categories.associate { it.id to it.name } }
 
-    LazyColumn(modifier = Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
+    LazyColumn(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp)) {
         item {
-            Text(card.name, style = MaterialTheme.typography.headlineSmall)
-            Text(
-                "${card.bank} · •••• ${card.last4}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            CreditCardVisual(
+                name = card.name,
+                subtitle = "${card.bank} · •••• ${card.last4}",
+                gradient = cardGradientFor(card.id),
+                available = formatAmount(card.availableCredit),
+                usedOfLimit = "${formatAmount(card.currentDebt)} / ${formatAmount(card.creditLimit)}",
+                usage = usage,
+                showChip = true,
             )
+        }
 
-            LinearProgressIndicator(
-                progress = { usage },
-                color = if (usage >= 0.9f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp, bottom = 16.dp)
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-            )
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatTile(stringResource(R.string.cards_debt), formatCurrency(card.currentDebt), Modifier.weight(1f))
-                StatTile(stringResource(R.string.cards_available), formatCurrency(card.availableCredit), Modifier.weight(1f))
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatTile(stringResource(R.string.cards_limit), formatCurrency(card.creditLimit), Modifier.weight(1f))
-                StatTile(stringResource(R.string.cards_next_payment), formatDateShort(card.nextPaymentDueDate), Modifier.weight(1f))
-            }
-
-            Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onRecordPurchase, border = nexoraOutlinedBorder(), modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.AddShoppingCart, contentDescription = null, modifier = Modifier.height(18.dp))
-                    Text(stringResource(R.string.cards_detail_record_purchase), modifier = Modifier.padding(start = 6.dp))
+        // Pago: fecha límite, corte y monto, con las acciones en píldora (las mismas tres de antes), una por fila.
+        item {
+            AppCard(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.cards_next_payment), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(formatDateShort(card.nextPaymentDueDate), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 2.dp))
+                        Text(
+                            stringResource(R.string.cards_next_closing, formatDateShort(card.nextClosingDate)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(stringResource(R.string.cards_debt), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(formatAmount(card.currentDebt), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 2.dp))
+                    }
                 }
-                Button(onClick = onPayCard, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.Payments, contentDescription = null, modifier = Modifier.height(18.dp))
-                    Text(stringResource(R.string.cards_detail_pay_card), modifier = Modifier.padding(start = 6.dp))
+                PillButton(
+                    text = stringResource(R.string.cards_detail_pay_card),
+                    onClick = onPayCard,
+                    icon = Icons.Outlined.Payments,
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                )
+                // Apiladas a todo el ancho para que cada texto quepa en una línea.
+                PillButton(
+                    text = stringResource(R.string.cards_detail_record_purchase),
+                    onClick = onRecordPurchase,
+                    variant = PillVariant.TONAL,
+                    icon = Icons.Outlined.AddShoppingCart,
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                )
+                PillButton(
+                    text = stringResource(R.string.installments_new_plan),
+                    onClick = onNewInstallmentPlan,
+                    variant = PillVariant.TONAL,
+                    icon = Icons.Outlined.EventRepeat,
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                )
+            }
+        }
+
+        // Crédito usado / disponible con la barra del sistema (verde, ámbar desde 80 %, rojo si se pasa).
+        item {
+            AppCard(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.cards_credit_used), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(formatAmount(card.currentDebt), style = MaterialTheme.typography.titleLarge)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(stringResource(R.string.cards_available), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(formatAmount(card.availableCredit), style = MaterialTheme.typography.titleLarge, color = NexoraExtendedTheme.colors.income)
+                    }
                 }
+                ProgressBar(usage, modifier = Modifier.padding(vertical = 12.dp))
+                Text(
+                    stringResource(R.string.cards_used_of_limit, usage.percent, formatAmount(card.creditLimit)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+        }
 
-            OutlinedButton(onClick = onNewInstallmentPlan, border = nexoraOutlinedBorder(), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                Icon(Icons.Filled.EventRepeat, contentDescription = null, modifier = Modifier.height(18.dp))
-                Text(stringResource(R.string.installments_new_plan), modifier = Modifier.padding(start = 6.dp))
-            }
-
-            Text(
-                stringResource(R.string.installments_heading),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 28.dp, bottom = 8.dp),
-            )
+        item {
+            SectionTitle(stringResource(R.string.installments_heading), Modifier.padding(top = 18.dp))
             InstallmentPlansSection(
                 state = installmentPlansState,
                 payingInstallmentId = payingInstallmentId,
@@ -408,11 +433,10 @@ private fun CardDetailContent(
             )
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(stringResource(R.string.scheduled_charges_title), style = MaterialTheme.typography.titleMedium)
+                SectionTitle(stringResource(R.string.scheduled_charges_title), Modifier.weight(1f))
                 if (scheduledChargesState is ScheduledChargesUiState.Success) {
                     TextButton(onClick = onNewScheduledCharge) {
                         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.height(18.dp))
@@ -431,79 +455,83 @@ private fun CardDetailContent(
                 onCancel = onCancelScheduledCharge,
             )
 
-            Text(
-                stringResource(R.string.cards_detail_movements),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 28.dp, bottom = 8.dp),
-            )
-
+            SectionTitle(stringResource(R.string.cards_detail_movements), Modifier.padding(top = 18.dp))
             if (state.transactions.isEmpty()) {
-                Text(
-                    stringResource(R.string.cards_detail_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 24.dp),
-                )
+                AppCard(Modifier.fillMaxWidth()) {
+                    EmptyState(icon = Icons.AutoMirrored.Outlined.ReceiptLong, title = stringResource(R.string.cards_detail_empty))
+                }
+            } else {
+                MovementCard(state.transactions) { transaction ->
+                    CardMovementRow(
+                        transaction = transaction,
+                        categoryNameById = categoryNameById,
+                        onEditClick = if (transaction.id in editablePurchaseIds) ({ onEditPurchase(transaction) }) else null,
+                    )
+                }
             }
         }
-
-        items(state.transactions, key = { it.id }) { transaction ->
-            CardTransactionRow(
-                transaction = transaction,
-                categoryNameById = categoryNameById,
-                onEditClick = if (transaction.id in editablePurchaseIds) ({ onEditPurchase(transaction) }) else null,
-            )
-        }
-
-        item { androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp)) }
     }
 }
 
+/**
+ * Compra o pago de la tarjeta con el lenguaje del rediseño. Título: comercio (o
+ * "Compra"/"Pago"); subtítulo: fecha · categoría. Si la compra se puede editar
+ * (no es de un plan MSI/MCI), tocar la fila abre un menú con "Editar", como en Movimientos.
+ */
 @Composable
-private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-            .padding(14.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
-    }
-}
-
-@Composable
-private fun CardTransactionRow(transaction: Transaction, categoryNameById: Map<String, String>, onEditClick: (() -> Unit)?) {
+private fun CardMovementRow(transaction: Transaction, categoryNameById: Map<String, String>, onEditClick: (() -> Unit)?) {
     val typeLabel = when (transaction.type) {
         TransactionType.CREDIT_CARD_PAYMENT -> stringResource(R.string.cards_type_payment)
         else -> stringResource(R.string.cards_type_purchase)
     }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(transaction.merchant ?: typeLabel, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f, fill = false))
-                if (transaction.scheduledChargeId != null) ScheduledBadge()
-            }
-            val subtitle = listOfNotNull(
-                formatDateShort(transaction.date),
-                transaction.categoryId?.let { categoryNameById[it] },
-            ).joinToString(" · ")
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        val amountColor = when {
-            transaction.balanceEffect > 0 -> NexoraExtendedTheme.colors.income
-            transaction.balanceEffect < 0 -> NexoraExtendedTheme.colors.expense
-            else -> MaterialTheme.colorScheme.onSurface
-        }
-        val sign = if (transaction.balanceEffect >= 0) "+" else ""
-        Text("$sign${formatCurrency(transaction.balanceEffect)}", style = MaterialTheme.typography.titleSmall, color = amountColor)
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        MovementRow(
+            icon = movementIconFor(transaction.type).vector(),
+            hue = categoryHueFor(hueKeyFor(transaction)),
+            title = transaction.merchant ?: typeLabel,
+            subtitle = movementSubtitle(
+                date = formatDateShort(transaction.date),
+                time = null,
+                method = transaction.categoryId?.let { categoryNameById[it] },
+            ),
+            amount = signedAmount(transaction.balanceEffect),
+            amountColor = if (transaction.balanceEffect > 0) NexoraExtendedTheme.colors.income else MaterialTheme.colorScheme.onSurface,
+            badge = transaction.scheduledChargeId?.let { stringResource(R.string.scheduled_charges_badge) },
+            onClick = if (onEditClick != null) ({ menuOpen = true }) else null,
+        )
         if (onEditClick != null) {
-            IconButton(onClick = onEditClick) {
-                Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.action_edit))
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_edit)) },
+                    leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                    onClick = { menuOpen = false; onEditClick() },
+                )
             }
         }
     }
+}
+
+@NexoraPreviews
+@Composable
+private fun CardDetailContentPreview() = PreviewSurface {
+    val card = CreditCard(
+        id = "card-bbva", accountId = "acc-1", name = "BBVA Azul", bank = "BBVA", last4 = "1234", currency = "MXN",
+        creditLimit = 25_000.0, currentDebt = 7_320.0, availableCredit = 17_680.0, closingDay = 21, paymentDueDay = 11,
+        nextClosingDate = "2026-12-21", nextPaymentDueDate = "2026-12-11", status = CreditCardStatus.ACTIVE,
+    )
+    val transactions = listOf(
+        Transaction("t1", "acc-1", TransactionType.CREDIT_CARD_PURCHASE, 450.0, -450.0, "2026-12-08", merchant = "Superama"),
+        Transaction("t2", "acc-1", TransactionType.CREDIT_CARD_PAYMENT, 2_000.0, 2_000.0, "2026-12-05"),
+    )
+    CardDetailContent(
+        state = CardDetailUiState.Success(card, transactions, emptyList(), emptyList()),
+        onRecordPurchase = {}, onPayCard = {}, onNewInstallmentPlan = {},
+        installmentPlansState = InstallmentPlansUiState.Success(emptyList()),
+        payingInstallmentId = null, payError = null, onRetryInstallmentPlans = {}, onPayInstallment = { _, _ -> },
+        onEditPlan = {}, editablePurchaseIds = setOf("t1"), onEditPurchase = {},
+        scheduledChargesState = ScheduledChargesUiState.Loading, busyScheduledChargeId = null, scheduledActionError = null,
+        onRetryScheduledCharges = {}, onNewScheduledCharge = {}, onPauseScheduledCharge = {}, onResumeScheduledCharge = {},
+        onEditScheduledCharge = {}, onCancelScheduledCharge = {},
+    )
 }
