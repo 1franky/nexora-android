@@ -2,6 +2,7 @@ package com.nexora.android.ui.navigation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
@@ -172,7 +173,10 @@ private fun AuthenticatedAwareNavHost(
             }
         },
     ) { innerPadding ->
-        Column(Modifier.padding(innerPadding).fillMaxSize()) {
+        // consumeWindowInsets: las barras del sistema ya quedan aplicadas aquí. Sin esto, cada
+        // Scaffold interno (Cuentas, Tarjetas, Movimientos, Cargos) o windowInsetsPadding las
+        // volvía a sumar: hueco doble arriba y la lista cortada abajo.
+        Column(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).fillMaxSize()) {
             if (isAuthenticated == true) {
                 OfflineBanner(connectivityObserver = container.connectivityObserver, pendingOperationDao = container.pendingOperationDao)
             }
