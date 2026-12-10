@@ -8,20 +8,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -29,7 +31,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,9 +63,18 @@ import com.nexora.android.data.sat.SatCertificateStatus
 import com.nexora.android.data.sat.SatRepository
 import com.nexora.android.ui.common.formatDateShort
 import com.nexora.android.ui.common.formatDateTimeShort
+import com.nexora.android.ui.components.AppCard
+import com.nexora.android.ui.components.IconTile
+import com.nexora.android.ui.components.PageHeader
+import com.nexora.android.ui.components.PillButton
+import com.nexora.android.ui.components.PillVariant
 import com.nexora.android.ui.components.nexoraOutlinedBorder
+import com.nexora.android.ui.dashboard.BackButton
+import com.nexora.android.ui.dashboard.ErrorState
+import com.nexora.android.ui.dashboard.LoadingState
 import com.nexora.android.ui.login.nexoraFieldColors
 import com.nexora.android.ui.theme.NexoraExtendedTheme
+import com.nexora.android.ui.theme.NexoraShape
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -89,31 +99,12 @@ fun SatConnectionScreen(
     val fallbackError = stringResource(R.string.sat_connection_load_error)
     LaunchedEffect(Unit) { viewModel.load(fallbackError) }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onNavigateBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-            }
-            Text(stringResource(R.string.sat_connection_title), style = MaterialTheme.typography.headlineSmall)
-        }
+    Column(Modifier.fillMaxSize()) {
+        PageHeader(title = stringResource(R.string.sat_connection_title), navigation = { BackButton(onClick = onNavigateBack) })
 
         when (val state = viewModel.uiState) {
-            SatConnectionUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-            is SatConnectionUiState.Error -> Column(
-                modifier = Modifier.fillMaxSize().padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(state.message, style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = { viewModel.load(fallbackError) }, modifier = Modifier.padding(top = 16.dp)) {
-                    Text(stringResource(R.string.retry))
-                }
-            }
+            SatConnectionUiState.Loading -> LoadingState()
+            is SatConnectionUiState.Error -> ErrorState(state.message, onRetry = { viewModel.load(fallbackError) })
             SatConnectionUiState.NotConnected -> SatOnboardingForm(viewModel = viewModel)
             is SatConnectionUiState.Connected -> SatStatusPanel(
                 certificate = state.certificate,
@@ -157,52 +148,58 @@ private fun SatOnboardingForm(viewModel: SatConnectionViewModel) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(stringResource(R.string.sat_connection_intro), style = MaterialTheme.typography.bodyMedium)
 
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(NexoraExtendedTheme.colors.primarySoft, RoundedCornerShape(12.dp))
-                .padding(12.dp),
+                .background(NexoraExtendedTheme.colors.primarySoft, NexoraShape.card)
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(stringResource(R.string.sat_connection_consent), style = MaterialTheme.typography.bodySmall)
+            Icon(Icons.Outlined.Lock, contentDescription = null, tint = NexoraExtendedTheme.colors.onPrimarySoft, modifier = Modifier.size(20.dp))
+            Text(stringResource(R.string.sat_connection_consent), style = MaterialTheme.typography.bodySmall, color = NexoraExtendedTheme.colors.onPrimarySoft)
         }
 
-        FilePickerRow(
-            label = stringResource(R.string.sat_connection_cer_label),
-            fileName = cerName,
-            onPick = { cerPicker.launch(arrayOf("*/*")) },
-        )
-        FilePickerRow(
-            label = stringResource(R.string.sat_connection_key_label),
-            fileName = keyName,
-            onPick = { keyPicker.launch(arrayOf("*/*")) },
-        )
-
-        OutlinedTextField(
-            value = viewModel.password,
-            onValueChange = viewModel::onPasswordChange,
-            label = { Text(stringResource(R.string.sat_connection_password_label)) },
-            singleLine = true,
-            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            trailingIcon = {
-                val description = stringResource(
-                    if (passwordVisible) R.string.password_toggle_hide else R.string.password_toggle_show,
+        AppCard(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                FilePickerRow(
+                    label = stringResource(R.string.sat_connection_cer_label),
+                    fileName = cerName,
+                    onPick = { cerPicker.launch(arrayOf("*/*")) },
                 )
-                IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                    Icon(
-                        imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                        contentDescription = description,
-                    )
-                }
-            },
-            colors = nexoraFieldColors(),
-            modifier = Modifier.fillMaxWidth(),
-        )
+                FilePickerRow(
+                    label = stringResource(R.string.sat_connection_key_label),
+                    fileName = keyName,
+                    onPick = { keyPicker.launch(arrayOf("*/*")) },
+                )
+
+                OutlinedTextField(
+                    value = viewModel.password,
+                    onValueChange = viewModel::onPasswordChange,
+                    label = { Text(stringResource(R.string.sat_connection_password_label)) },
+                    singleLine = true,
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    trailingIcon = {
+                        val description = stringResource(
+                            if (passwordVisible) R.string.password_toggle_hide else R.string.password_toggle_show,
+                        )
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(
+                                imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                contentDescription = description,
+                            )
+                        }
+                    },
+                    colors = nexoraFieldColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
 
         val error = localError ?: viewModel.submitError
         if (error != null) {
@@ -247,14 +244,18 @@ private fun FilePickerRow(label: String, fileName: String?, onPick: () -> Unit) 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = onPick, border = nexoraOutlinedBorder()) {
-                Text(stringResource(R.string.sat_connection_select_file))
-            }
+            PillButton(
+                text = stringResource(R.string.sat_connection_select_file),
+                onClick = onPick,
+                variant = PillVariant.TONAL,
+                icon = Icons.Outlined.UploadFile,
+            )
             if (fileName != null) {
                 Text(
                     text = stringResource(R.string.sat_connection_file_selected, fileName),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -278,86 +279,99 @@ private fun SatStatusPanel(
     var showToPicker by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        StatusRow(stringResource(R.string.sat_status_rfc), certificate.rfc)
-        StatusRow(stringResource(R.string.sat_status_valid_until), formatDateTimeShort(certificate.validUntil))
-        StatusRow(
-            stringResource(R.string.sat_status_last_sync),
-            certificate.lastSyncAt?.let { formatDateTimeShort(it) } ?: stringResource(R.string.sat_status_last_sync_never),
-        )
-        StatusBadge(certificate.status)
-
-        if (certificate.status == SatCertificateStatus.ERROR_AUTENTICACION) {
-            Text(
-                stringResource(R.string.sat_status_auth_error),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-
-        HorizontalDivider()
-
-        Button(
-            onClick = { viewModel.sync(null, null, syncQueued, syncStarted, syncError) },
-            enabled = !viewModel.isSyncing,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.sat_status_sync_now))
-        }
-
-        Text(stringResource(R.string.sat_status_sync_range_title), style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(
-                value = rangeFrom?.let { formatDateShort(it.toString()) } ?: "",
-                onValueChange = {},
-                readOnly = true,
-                label = { Text(stringResource(R.string.sat_status_sync_range_from)) },
-                trailingIcon = {
-                    IconButton(onClick = { showFromPicker = true }) {
-                        Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(R.string.sat_status_sync_range_from))
-                    }
-                },
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedTextField(
-                value = rangeTo?.let { formatDateShort(it.toString()) } ?: "",
-                onValueChange = {},
-                readOnly = true,
-                label = { Text(stringResource(R.string.sat_status_sync_range_to)) },
-                trailingIcon = {
-                    IconButton(onClick = { showToPicker = true }) {
-                        Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(R.string.sat_status_sync_range_to))
-                    }
-                },
-                modifier = Modifier.weight(1f),
-            )
-        }
-        val canSyncRange = !viewModel.isSyncing && rangeFrom != null && rangeTo != null
-        OutlinedButton(
-            onClick = {
-                val from = rangeFrom
-                val to = rangeTo
-                if (from != null && to != null) {
-                    viewModel.sync(isoStartOfDay(from), isoEndOfDay(to), syncQueued, syncStarted, syncError)
+        AppCard(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconTile(Icons.AutoMirrored.Outlined.ReceiptLong, NexoraExtendedTheme.colors.primarySoft, NexoraExtendedTheme.colors.onPrimarySoft)
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.sat_status_rfc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(certificate.rfc, style = MaterialTheme.typography.titleLarge)
                 }
-            },
-            enabled = canSyncRange,
-            border = nexoraOutlinedBorder(enabled = canSyncRange),
+                StatusBadge(certificate.status)
+            }
+            Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusRow(stringResource(R.string.sat_status_valid_until), formatDateTimeShort(certificate.validUntil))
+                StatusRow(
+                    stringResource(R.string.sat_status_last_sync),
+                    certificate.lastSyncAt?.let { formatDateTimeShort(it) } ?: stringResource(R.string.sat_status_last_sync_never),
+                )
+            }
+            if (certificate.status == SatCertificateStatus.ERROR_AUTENTICACION) {
+                Text(
+                    stringResource(R.string.sat_status_auth_error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+        }
+
+        PillButton(
+            text = stringResource(R.string.sat_status_view_invoices),
+            onClick = onNavigateToInvoices,
+            icon = Icons.AutoMirrored.Outlined.ReceiptLong,
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.sat_status_sync_range_submit))
-        }
+        )
 
-        if (viewModel.syncMessage != null) {
-            Text(viewModel.syncMessage!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        AppCard(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PillButton(
+                    text = stringResource(R.string.sat_status_sync_now),
+                    onClick = { viewModel.sync(null, null, syncQueued, syncStarted, syncError) },
+                    enabled = !viewModel.isSyncing,
+                    variant = PillVariant.TONAL,
+                    icon = Icons.Outlined.Sync,
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
-        HorizontalDivider()
+                Text(stringResource(R.string.sat_status_sync_range_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = rangeFrom?.let { formatDateShort(it.toString()) } ?: "",
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(R.string.sat_status_sync_range_from)) },
+                        trailingIcon = {
+                            IconButton(onClick = { showFromPicker = true }) {
+                                Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(R.string.sat_status_sync_range_from))
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = rangeTo?.let { formatDateShort(it.toString()) } ?: "",
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(R.string.sat_status_sync_range_to)) },
+                        trailingIcon = {
+                            IconButton(onClick = { showToPicker = true }) {
+                                Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(R.string.sat_status_sync_range_to))
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                val canSyncRange = !viewModel.isSyncing && rangeFrom != null && rangeTo != null
+                PillButton(
+                    text = stringResource(R.string.sat_status_sync_range_submit),
+                    onClick = {
+                        val from = rangeFrom
+                        val to = rangeTo
+                        if (from != null && to != null) {
+                            viewModel.sync(isoStartOfDay(from), isoEndOfDay(to), syncQueued, syncStarted, syncError)
+                        }
+                    },
+                    enabled = canSyncRange,
+                    variant = PillVariant.TONAL,
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
-        Button(onClick = onNavigateToInvoices, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.sat_status_view_invoices))
+                if (viewModel.syncMessage != null) {
+                    Text(viewModel.syncMessage!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
 
         OutlinedButton(
@@ -441,9 +455,9 @@ private fun StatusBadge(status: SatCertificateStatus) {
     }
     Box(
         modifier = Modifier
-            .background(color.copy(alpha = 0.14f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .background(color.copy(alpha = 0.14f), NexoraShape.pill)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
-        Text(text = label, style = MaterialTheme.typography.labelLarge, color = color)
+        Text(text = label, style = MaterialTheme.typography.labelMedium, color = color)
     }
 }

@@ -9,31 +9,32 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -54,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -64,9 +66,23 @@ import com.nexora.android.data.sat.CfdiEstadoSat
 import com.nexora.android.data.sat.CfdiInvoiceResponse
 import com.nexora.android.data.sat.CfdiTipo
 import com.nexora.android.data.sat.SatRepository
-import com.nexora.android.ui.common.formatCurrency
+import com.nexora.android.ui.common.formatAmount
+import com.nexora.android.ui.common.formatDateShort
 import com.nexora.android.ui.common.formatDateTimeShort
+import com.nexora.android.ui.components.AppCard
+import com.nexora.android.ui.components.EmptyState
+import com.nexora.android.ui.components.FilterChips
+import com.nexora.android.ui.components.IconTile
+import com.nexora.android.ui.components.NexoraPreviews
+import com.nexora.android.ui.components.PageHeader
+import com.nexora.android.ui.components.PillButton
+import com.nexora.android.ui.components.PillVariant
+import com.nexora.android.ui.components.PreviewSurface
+import com.nexora.android.ui.dashboard.BackButton
+import com.nexora.android.ui.dashboard.ErrorState
+import com.nexora.android.ui.dashboard.LoadingState
 import com.nexora.android.ui.theme.NexoraExtendedTheme
+import com.nexora.android.ui.theme.NexoraShape
 import kotlinx.coroutines.launch
 
 /**
@@ -147,16 +163,8 @@ fun SatInvoicesScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onNavigateBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-            }
-            Text(stringResource(R.string.sat_invoices_title), style = MaterialTheme.typography.headlineSmall)
-        }
+    Column(Modifier.fillMaxSize()) {
+        PageHeader(title = stringResource(R.string.sat_invoices_title), navigation = { BackButton(onClick = onNavigateBack) })
 
         SatInvoiceFilters(viewModel = viewModel, onApply = { viewModel.search(fallbackError) })
 
@@ -170,29 +178,17 @@ fun SatInvoicesScreen(
         }
 
         when (val state = viewModel.uiState) {
-            SatInvoicesUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-            is SatInvoicesUiState.Error -> Column(
-                modifier = Modifier.fillMaxSize().padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(state.message, style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = { viewModel.search(fallbackError) }, modifier = Modifier.padding(top = 16.dp)) {
-                    Text(stringResource(R.string.retry))
-                }
-            }
+            SatInvoicesUiState.Loading -> LoadingState()
+            is SatInvoicesUiState.Error -> ErrorState(state.message, onRetry = { viewModel.search(fallbackError) })
             is SatInvoicesUiState.Success -> if (state.invoices.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(R.string.sat_invoices_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                AppCard(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    EmptyState(icon = Icons.AutoMirrored.Outlined.ReceiptLong, title = stringResource(R.string.sat_invoices_empty))
                 }
             } else {
-                LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     items(state.invoices, key = { it.id }) { invoice ->
                         InvoiceRow(
                             invoice = invoice,
@@ -210,13 +206,15 @@ fun SatInvoicesScreen(
                     }
                     if (state.hasMore) {
                         item {
-                            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                                 if (state.isLoadingMore) {
                                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
                                 } else {
-                                    Button(onClick = { viewModel.loadMore(fallbackError) }) {
-                                        Text(stringResource(R.string.sat_invoices_load_more))
-                                    }
+                                    PillButton(
+                                        text = stringResource(R.string.sat_invoices_load_more),
+                                        onClick = { viewModel.loadMore(fallbackError) },
+                                        variant = PillVariant.TONAL,
+                                    )
                                 }
                             }
                         }
@@ -229,63 +227,51 @@ fun SatInvoicesScreen(
 
 @Composable
 private fun SatInvoiceFilters(viewModel: SatInvoicesViewModel, onApply: () -> Unit) {
-    var typeMenuExpanded by remember { mutableStateOf(false) }
     var showDesdePicker by remember { mutableStateOf(false) }
     var showHastaPicker by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val typeOptions = listOf(null, CfdiTipo.EMITIDAS, CfdiTipo.RECIBIDAS)
+    Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
             value = viewModel.texto,
             onValueChange = viewModel::onTextoChange,
             label = { Text(stringResource(R.string.sat_invoices_search_label)) },
             singleLine = true,
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { onApply() }),
+            shape = MaterialTheme.shapes.small,
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box {
-                val typeLabel = when (viewModel.tipo) {
-                    CfdiTipo.EMITIDAS -> stringResource(R.string.sat_invoices_filter_type_emitidas)
-                    CfdiTipo.RECIBIDAS -> stringResource(R.string.sat_invoices_filter_type_recibidas)
-                    null -> stringResource(R.string.sat_invoices_filter_type_all)
-                }
-                Button(onClick = { typeMenuExpanded = true }) {
-                    Icon(Icons.Filled.FilterList, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(typeLabel, modifier = Modifier.padding(start = 6.dp))
-                }
-                DropdownMenu(expanded = typeMenuExpanded, onDismissRequest = { typeMenuExpanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.sat_invoices_filter_type_all)) },
-                        onClick = { typeMenuExpanded = false; viewModel.onTipoChange(null); onApply() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.sat_invoices_filter_type_emitidas)) },
-                        onClick = { typeMenuExpanded = false; viewModel.onTipoChange(CfdiTipo.EMITIDAS); onApply() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.sat_invoices_filter_type_recibidas)) },
-                        onClick = { typeMenuExpanded = false; viewModel.onTipoChange(CfdiTipo.RECIBIDAS); onApply() },
-                    )
-                }
-            }
+        // Tipo: mismas tres opciones que el menú anterior, ahora en píldoras; elegir una aplica el filtro.
+        FilterChips(
+            options = listOf(
+                stringResource(R.string.sat_invoices_filter_type_all),
+                stringResource(R.string.sat_invoices_filter_type_emitidas),
+                stringResource(R.string.sat_invoices_filter_type_recibidas),
+            ),
+            selectedIndex = typeOptions.indexOf(viewModel.tipo),
+            onSelect = { index -> viewModel.onTipoChange(typeOptions[index]); onApply() },
+        )
 
-            IconButton(onClick = { showDesdePicker = true }) {
-                Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(R.string.sat_invoices_filter_from))
-            }
-            IconButton(onClick = { showHastaPicker = true }) {
-                Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(R.string.sat_invoices_filter_to))
-            }
-        }
-
-        if (viewModel.desde != null || viewModel.hasta != null) {
-            Text(
-                text = "${stringResource(R.string.sat_invoices_filter_from)}: ${viewModel.desde ?: "—"}   " +
-                    "${stringResource(R.string.sat_invoices_filter_to)}: ${viewModel.hasta ?: "—"}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        // Rango: cada píldora abre el calendario y muestra la fecha elegida.
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val from = stringResource(R.string.sat_invoices_filter_from)
+            val to = stringResource(R.string.sat_invoices_filter_to)
+            PillButton(
+                text = viewModel.desde?.let { "$from ${formatDateShort(it.toString())}" } ?: from,
+                onClick = { showDesdePicker = true },
+                variant = PillVariant.TONAL,
+                icon = Icons.Outlined.CalendarMonth,
+                modifier = Modifier.weight(1f),
+            )
+            PillButton(
+                text = viewModel.hasta?.let { "$to ${formatDateShort(it.toString())}" } ?: to,
+                onClick = { showHastaPicker = true },
+                variant = PillVariant.TONAL,
+                icon = Icons.Outlined.CalendarMonth,
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -324,89 +310,99 @@ private fun InvoiceRow(
         ?: (if (isEmitida) invoice.rfcReceptor else invoice.rfcEmisor)
     val tint = if (isEmitida) NexoraExtendedTheme.colors.income else NexoraExtendedTheme.colors.expense
 
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            modifier = Modifier.size(40.dp).background(tint.copy(alpha = 0.14f), CircleShape),
-            contentAlignment = Alignment.Center,
+    AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(
-                imageVector = if (isEmitida) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
-                contentDescription = null,
+            IconTile(
+                icon = if (isEmitida) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward,
+                background = tint.copy(alpha = 0.14f),
                 tint = tint,
-                modifier = Modifier.size(18.dp),
             )
-        }
-        Column(Modifier.weight(1f)) {
-            Text(counterpartyName, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-            Text(
-                formatDateTimeShort(invoice.fechaEmision),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (invoice.estadoSat == CfdiEstadoSat.CANCELADO) {
-                Box(
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.error.copy(alpha = 0.14f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
+            Column(Modifier.weight(1f)) {
+                Text(counterpartyName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    formatDateTimeShort(invoice.fechaEmision),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (invoice.estadoSat == CfdiEstadoSat.CANCELADO) {
                     Text(
                         stringResource(R.string.sat_invoices_cancelled),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NexoraExtendedTheme.colors.expense,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .background(NexoraExtendedTheme.colors.expense.copy(alpha = 0.12f), NexoraShape.pill)
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            Text(formatAmount(invoice.total), style = MaterialTheme.typography.titleMedium)
+
+            var downloadMenuExpanded by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { downloadMenuExpanded = true }, modifier = Modifier.size(32.dp)) {
+                    Icon(
+                        Icons.Outlined.Download,
+                        contentDescription = stringResource(R.string.sat_invoices_download),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                DropdownMenu(expanded = downloadMenuExpanded, onDismissRequest = { downloadMenuExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.sat_invoices_download_pdf)) },
+                        leadingIcon = { Icon(Icons.Outlined.PictureAsPdf, contentDescription = null) },
+                        onClick = { downloadMenuExpanded = false; onDownloadPdf() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.sat_invoices_download_xml)) },
+                        leadingIcon = { Icon(Icons.Outlined.Description, contentDescription = null) },
+                        onClick = { downloadMenuExpanded = false; onDownloadXml() },
+                    )
+                }
+            }
+
+            var shareMenuExpanded by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { shareMenuExpanded = true }, modifier = Modifier.size(32.dp)) {
+                    Icon(
+                        Icons.Outlined.Share,
+                        contentDescription = stringResource(R.string.sat_invoices_share),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                DropdownMenu(expanded = shareMenuExpanded, onDismissRequest = { shareMenuExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.sat_invoices_share_pdf)) },
+                        leadingIcon = { Icon(Icons.Outlined.PictureAsPdf, contentDescription = null) },
+                        onClick = { shareMenuExpanded = false; onSharePdf() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.sat_invoices_share_xml)) },
+                        leadingIcon = { Icon(Icons.Outlined.Description, contentDescription = null) },
+                        onClick = { shareMenuExpanded = false; onShareXml() },
                     )
                 }
             }
         }
-        Text(formatCurrency(invoice.total), style = MaterialTheme.typography.titleSmall)
+    }
+}
 
-        var downloadMenuExpanded by remember { mutableStateOf(false) }
-        Box {
-            IconButton(onClick = { downloadMenuExpanded = true }, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    Icons.Filled.Download,
-                    contentDescription = stringResource(R.string.sat_invoices_download),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            DropdownMenu(expanded = downloadMenuExpanded, onDismissRequest = { downloadMenuExpanded = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.sat_invoices_download_pdf)) },
-                    leadingIcon = { Icon(Icons.Filled.PictureAsPdf, contentDescription = null) },
-                    onClick = { downloadMenuExpanded = false; onDownloadPdf() },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.sat_invoices_download_xml)) },
-                    leadingIcon = { Icon(Icons.Filled.Description, contentDescription = null) },
-                    onClick = { downloadMenuExpanded = false; onDownloadXml() },
-                )
-            }
-        }
-
-        var shareMenuExpanded by remember { mutableStateOf(false) }
-        Box {
-            IconButton(onClick = { shareMenuExpanded = true }, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    Icons.Filled.Share,
-                    contentDescription = stringResource(R.string.sat_invoices_share),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            DropdownMenu(expanded = shareMenuExpanded, onDismissRequest = { shareMenuExpanded = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.sat_invoices_share_pdf)) },
-                    leadingIcon = { Icon(Icons.Filled.PictureAsPdf, contentDescription = null) },
-                    onClick = { shareMenuExpanded = false; onSharePdf() },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.sat_invoices_share_xml)) },
-                    leadingIcon = { Icon(Icons.Filled.Description, contentDescription = null) },
-                    onClick = { shareMenuExpanded = false; onShareXml() },
-                )
-            }
-        }
+@NexoraPreviews
+@Composable
+private fun InvoiceRowPreview() = PreviewSurface {
+    val invoice = CfdiInvoiceResponse(
+        id = "i1", uuidFiscal = "uuid-1", tipo = CfdiTipo.RECIBIDAS, rfcEmisor = "CFE370814QI0", nombreEmisor = "CFE Suministrador",
+        rfcReceptor = "XAXX010101000", fechaEmision = "2026-12-03T10:15:00", subtotal = 862.07, iva = 137.93, total = 1_000.0,
+        moneda = "MXN", estadoSat = CfdiEstadoSat.VIGENTE,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        InvoiceRow(invoice, onDownloadPdf = {}, onDownloadXml = {}, onSharePdf = {}, onShareXml = {})
+        InvoiceRow(
+            invoice.copy(id = "i2", tipo = CfdiTipo.EMITIDAS, nombreReceptor = "Cliente SA", total = 4_350.5, estadoSat = CfdiEstadoSat.CANCELADO),
+            onDownloadPdf = {}, onDownloadXml = {}, onSharePdf = {}, onShareXml = {},
+        )
     }
 }
