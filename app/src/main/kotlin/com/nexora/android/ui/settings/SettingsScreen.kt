@@ -3,20 +3,19 @@ package com.nexora.android.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -28,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,6 +39,13 @@ import com.nexora.android.R
 import com.nexora.android.data.lock.AppLockManager
 import com.nexora.android.data.lock.canAuthenticateWithLock
 import com.nexora.android.data.lock.launchBiometricPrompt
+import com.nexora.android.ui.components.AppCard
+import com.nexora.android.ui.components.IconTile
+import com.nexora.android.ui.components.NexoraPreviews
+import com.nexora.android.ui.components.PageHeader
+import com.nexora.android.ui.components.PreviewSurface
+import com.nexora.android.ui.dashboard.BackButton
+import com.nexora.android.ui.theme.NexoraExtendedTheme
 
 /**
  * Ajustes (A10, plan.md sección 13): pantalla nueva y mínima — por ahora solo
@@ -82,61 +89,37 @@ fun SettingsScreen(
         )
     }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onNavigateBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-            }
-            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
-        }
+    Column(Modifier.fillMaxSize()) {
+        PageHeader(title = stringResource(R.string.settings_title), navigation = { BackButton(onClick = onNavigateBack) })
 
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(stringResource(R.string.settings_lock_toggle), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    text = stringResource(
-                        if (biometricAvailable) R.string.settings_lock_toggle_hint else R.string.settings_lock_unavailable,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        AppCard(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+            SettingsRow(
+                icon = Icons.Outlined.Fingerprint,
+                title = stringResource(R.string.settings_lock_toggle),
+                subtitle = stringResource(if (biometricAvailable) R.string.settings_lock_toggle_hint else R.string.settings_lock_unavailable),
+            ) {
+                Switch(
+                    checked = viewModel.lockEnabled,
+                    onCheckedChange = viewModel::onLockEnabledChange,
+                    enabled = biometricAvailable,
                 )
             }
-            Switch(
-                checked = viewModel.lockEnabled,
-                onCheckedChange = viewModel::onLockEnabledChange,
-                enabled = biometricAvailable,
-            )
-        }
 
-        HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = ::requestSatAccess)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(stringResource(R.string.sat_menu_title), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    stringResource(R.string.sat_menu_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            SettingsRow(
+                icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                title = stringResource(R.string.sat_menu_title),
+                subtitle = stringResource(R.string.sat_menu_subtitle),
+                error = satGateError,
+                onClick = ::requestSatAccess,
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (satGateError != null) {
-                    Text(satGateError!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
         }
     }
 
@@ -151,5 +134,49 @@ fun SettingsScreen(
                 }
             },
         )
+    }
+}
+
+/** Fila de ajustes: ícono en cuadro violeta tenue, título, explicación (y error) y el control a la derecha. */
+@Composable
+private fun SettingsRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    error: String? = null,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        IconTile(icon = icon, background = NexoraExtendedTheme.colors.primarySoft, tint = NexoraExtendedTheme.colors.onPrimarySoft)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (error != null) {
+                Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+        }
+        trailing()
+    }
+}
+
+@NexoraPreviews
+@Composable
+private fun SettingsRowPreview() = PreviewSurface {
+    AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+        SettingsRow(Icons.Outlined.Fingerprint, "Bloquear con huella", "Pide tu huella al abrir la app.") {
+            Switch(checked = true, onCheckedChange = {})
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SettingsRow(Icons.AutoMirrored.Outlined.ReceiptLong, "Conexión SAT", "Descarga tus facturas.", error = "Huella cancelada.", onClick = {}) {
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
+        }
     }
 }

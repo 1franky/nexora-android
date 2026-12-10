@@ -269,6 +269,10 @@
     <string name="notifications_empty">No tienes notificaciones por ahora.</string>
     <string name="notifications_load_error">No se pudieron cargar tus notificaciones.</string>
     <string name="notifications_unread">No leída</string>
+    <plurals name="notifications_unread_count">
+        <item quantity="one">%d sin leer</item>
+        <item quantity="other">%d sin leer</item>
+    </plurals>
     <string name="notifications_type_scheduled_charge_posted">Cargo programado registrado</string>
     <string name="notifications_type_scheduled_charge_failed">Cargo programado pausado por un error</string>
 

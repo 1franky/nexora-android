@@ -3,17 +3,10 @@ package com.nexora.android.ui.lock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,7 +25,10 @@ import androidx.fragment.app.FragmentActivity
 import com.nexora.android.R
 import com.nexora.android.data.lock.AppLockManager
 import com.nexora.android.data.lock.launchBiometricPrompt
-import com.nexora.android.ui.theme.NexoraExtendedTheme
+import com.nexora.android.ui.login.AuthError
+import com.nexora.android.ui.login.AuthForm
+import com.nexora.android.ui.login.AuthHeader
+import com.nexora.android.ui.login.AuthSubmitButton
 
 /**
  * Pantalla de bloqueo (plan.md, sección 13, A10). NexoraNavHost la superpone
@@ -73,53 +69,15 @@ fun LockScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(32.dp),
+            .padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .background(NexoraExtendedTheme.colors.primarySoft, RoundedCornerShape(20.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Lock,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.size(30.dp),
-            )
-        }
+        AuthHeader(icon = Icons.Outlined.Lock, title = stringResource(R.string.app_name), subtitle = stringResource(R.string.lock_subtitle))
 
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.padding(top = 18.dp),
-        )
-        Text(
-            text = stringResource(R.string.lock_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-
-        if (error != null) {
-            Text(
-                text = error!!,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 20.dp),
-            )
-        }
-
-        Button(
-            onClick = unlock,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .padding(top = 28.dp),
-        ) {
-            Text(stringResource(R.string.lock_unlock_button), style = MaterialTheme.typography.titleSmall)
+        AuthForm {
+            AuthError(error)
+            AuthSubmitButton(text = stringResource(R.string.lock_unlock_button), onClick = unlock, enabled = true)
         }
 
         // Escape hatch (plan.md 14.2): necesaria si el dispositivo cambió de dueño
