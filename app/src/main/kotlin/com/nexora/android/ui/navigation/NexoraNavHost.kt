@@ -10,7 +10,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -146,13 +149,21 @@ private fun AuthenticatedAwareNavHost(
     isAuthenticated: Boolean?,
     navController: NavHostController = rememberNavController(),
 ) {
+    // Antes navegaba con cada valor de isAuthenticated, incluido el primero tras
+    // recrear la Activity (rotar, cambiar el tema), y eso borraba el back stack
+    // restaurado: siempre se volvía a Dashboard. Ahora solo navega en una
+    // transición real de sesión (ver authRedirect). `remember` (no saveable) a
+    // propósito: tras recrear, previous vuelve a null y el primer valor no navega.
+    var previousAuthenticated by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(isAuthenticated) {
-        when (isAuthenticated) {
-            true -> navController.navigate(NexoraDestination.Dashboard.route) {
+        val redirect = authRedirect(previous = previousAuthenticated, current = isAuthenticated)
+        if (isAuthenticated != null) previousAuthenticated = isAuthenticated
+        when (redirect) {
+            AuthRedirect.DASHBOARD -> navController.navigate(NexoraDestination.Dashboard.route) {
                 popUpTo(0) { inclusive = true }
                 launchSingleTop = true
             }
-            false -> navController.navigate(NexoraDestination.Login.route) {
+            AuthRedirect.LOGIN -> navController.navigate(NexoraDestination.Login.route) {
                 popUpTo(0) { inclusive = true }
                 launchSingleTop = true
             }
