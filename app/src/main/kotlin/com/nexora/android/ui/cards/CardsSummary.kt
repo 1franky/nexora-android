@@ -2,6 +2,7 @@ package com.nexora.android.ui.cards
 
 import com.nexora.android.data.creditcard.CreditCard
 import com.nexora.android.data.creditcard.CreditCardStatus
+import com.nexora.android.ui.dashboard.daysUntil
 import java.time.LocalDate
 
 /** Tarjeta con el pago más cercano y su fecha límite. */
@@ -48,4 +49,14 @@ fun filterCards(cards: List<CreditCard>, query: String): List<CreditCard> = card
     it.name.contains(query, ignoreCase = true) ||
         it.bank.contains(query, ignoreCase = true) ||
         it.last4.contains(query, ignoreCase = true)
+}
+
+/**
+ * Días de [today] a la fecha límite de pago, para el chip "Vence en N días" de la
+ * lista (negativo si ya venció). Igual que en web, solo una tarjeta activa con
+ * deuda lleva chip: si no debe, está archivada o la fecha no se lee, null.
+ */
+fun paymentDueInDays(card: CreditCard, today: LocalDate): Long? {
+    if (card.status != CreditCardStatus.ACTIVE || card.currentDebt <= 0) return null
+    return parseDateOrNull(card.nextPaymentDueDate)?.let { daysUntil(it, today) }
 }

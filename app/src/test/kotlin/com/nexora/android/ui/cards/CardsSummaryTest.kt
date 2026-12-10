@@ -86,6 +86,23 @@ class CardsSummaryTest {
         assertEquals(18_000.0, summary.available, 1e-9)
     }
 
+    private val today = LocalDate.of(2026, 12, 10)
+
+    @Test
+    fun `dias al pago de una tarjeta activa con deuda`() {
+        assertEquals(18L, paymentDueInDays(card("a", 100.0, due = "2026-12-28"), today))
+        assertEquals(0L, paymentDueInDays(card("a", 100.0, due = "2026-12-10"), today))
+        assertEquals(-2L, paymentDueInDays(card("a", 100.0, due = "2026-12-08"), today))
+    }
+
+    @Test
+    fun `sin chip de vencimiento si no debe, esta archivada o la fecha no se lee`() {
+        assertNull(paymentDueInDays(card("a", 0.0), today))
+        assertNull(paymentDueInDays(card("a", -50.0), today))
+        assertNull(paymentDueInDays(card("a", 100.0, status = CreditCardStatus.ARCHIVED), today))
+        assertNull(paymentDueInDays(card("a", 100.0, due = "pronto"), today))
+    }
+
     @Test
     fun `la busqueda mira nombre, banco y ultimos 4 sin importar mayusculas`() {
         val cards = listOf(
