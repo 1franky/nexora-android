@@ -1,27 +1,23 @@
 package com.nexora.android.ui.accounts
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EventRepeat
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EventRepeat
+import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.ShowChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -46,8 +44,22 @@ import com.nexora.android.data.account.Account
 import com.nexora.android.data.account.AccountRepository
 import com.nexora.android.data.account.AccountStatus
 import com.nexora.android.data.account.AccountType
-import com.nexora.android.ui.common.formatCurrency
+import com.nexora.android.ui.common.formatAmount
+import com.nexora.android.ui.components.AppCard
+import com.nexora.android.ui.components.CategoryIconTile
+import com.nexora.android.ui.components.EmptyState
 import com.nexora.android.ui.components.Fab
+import com.nexora.android.ui.components.NexoraPreviews
+import com.nexora.android.ui.components.PageHeader
+import com.nexora.android.ui.components.PillBadge
+import com.nexora.android.ui.components.PreviewSurface
+import com.nexora.android.ui.dashboard.BackButton
+import com.nexora.android.ui.dashboard.ErrorState
+import com.nexora.android.ui.dashboard.LoadingState
+import com.nexora.android.ui.theme.categoryHueFor
+
+/** Aire al final para que el FAB (56 dp + 16 dp de margen) no tape la última cuenta. */
+private val FabClearance = 104.dp
 
 @Composable
 fun AccountsScreen(
@@ -70,6 +82,7 @@ fun AccountsScreen(
     val state = viewModel.uiState
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             if (state is AccountsUiState.Success) {
                 Fab(onClick = { showNewAccountSheet = true }, contentDescription = stringResource(R.string.accounts_new))
@@ -77,88 +90,22 @@ fun AccountsScreen(
         },
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                    Text(
-                        if (filterType != null) accountTypeLabel(filterType) else stringResource(R.string.accounts_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                }
-
+            Column(Modifier.fillMaxSize()) {
+                PageHeader(
+                    title = if (filterType != null) accountTypeLabel(filterType) else stringResource(R.string.accounts_title),
+                    navigation = { BackButton(onClick = onNavigateBack) },
+                )
                 when (state) {
-                    AccountsUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                    is AccountsUiState.Error -> Column(
-                        modifier = Modifier.fillMaxSize().padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(state.message, style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = { viewModel.load(fallbackError) }, modifier = Modifier.padding(top = 16.dp)) {
-                            Text(stringResource(R.string.retry))
-                        }
-                    }
-                    is AccountsUiState.Success -> {
-                        val typedAccounts = remember(state.accounts, filterType) {
-                            if (filterType != null) state.accounts.filter { it.type == filterType } else state.accounts
-                        }
-                        if (typedAccounts.isEmpty()) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(
-                                    stringResource(R.string.accounts_empty),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 32.dp),
-                                )
-                            }
-                        } else {
-                            OutlinedTextField(
-                                value = search,
-                                onValueChange = { search = it },
-                                label = { Text(stringResource(R.string.accounts_search_label)) },
-                                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
-                            )
-                            val filteredAccounts = remember(typedAccounts, search) {
-                                typedAccounts.filter { it.name.contains(search, ignoreCase = true) }
-                            }
-                            if (filteredAccounts.isEmpty()) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text(
-                                        stringResource(R.string.accounts_search_empty),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 32.dp),
-                                    )
-                                }
-                            } else {
-                                LazyColumn(
-                                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 96.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    items(filteredAccounts, key = { it.id }) { account ->
-                                        AccountCard(
-                                            account,
-                                            onEditClick = { editingAccount = account },
-                                            onScheduledChargesClick = if (supportsScheduledCharges(account)) {
-                                                { onNavigateToScheduledCharges(account.id) }
-                                            } else {
-                                                null
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    AccountsUiState.Loading -> LoadingState()
+                    is AccountsUiState.Error -> ErrorState(state.message, onRetry = { viewModel.load(fallbackError) })
+                    is AccountsUiState.Success -> AccountsContent(
+                        accounts = state.accounts,
+                        filterType = filterType,
+                        search = search,
+                        onSearchChange = { search = it },
+                        onEditClick = { editingAccount = it },
+                        onScheduledChargesClick = onNavigateToScheduledCharges,
+                    )
                 }
             }
 
@@ -189,83 +136,118 @@ fun AccountsScreen(
 }
 
 @Composable
-private fun AccountCard(account: Account, onEditClick: () -> Unit, onScheduledChargesClick: (() -> Unit)?) {
-    val archived = account.status == AccountStatus.ARCHIVED
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
-            .padding(16.dp),
+private fun AccountsContent(
+    accounts: List<Account>,
+    filterType: AccountType?,
+    search: String,
+    onSearchChange: (String) -> Unit,
+    onEditClick: (Account) -> Unit,
+    onScheduledChargesClick: (accountId: String) -> Unit,
+) {
+    val typedAccounts = remember(accounts, filterType) { filterAccounts(accounts, filterType, query = "") }
+    val filtered = remember(accounts, filterType, search) { filterAccounts(accounts, filterType, search) }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = FabClearance),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                account.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (archived) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+        if (typedAccounts.isEmpty()) {
+            item {
+                AppCard(Modifier.fillMaxWidth()) {
+                    EmptyState(icon = Icons.Outlined.AccountBalance, title = stringResource(R.string.accounts_empty))
+                }
+            }
+            return@LazyColumn
+        }
+        item {
+            OutlinedTextField(
+                value = search,
+                onValueChange = onSearchChange,
+                label = { Text(stringResource(R.string.accounts_search_label)) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                singleLine = true,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth(),
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (archived) {
-                    Text(
-                        stringResource(R.string.accounts_archived),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
-                if (onScheduledChargesClick != null) {
-                    IconButton(onClick = onScheduledChargesClick) {
-                        Icon(Icons.Filled.EventRepeat, contentDescription = stringResource(R.string.scheduled_charges_title))
-                    }
-                }
-                IconButton(onClick = onEditClick) {
-                    Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.action_edit))
-                }
+        }
+        if (filtered.isEmpty()) {
+            item {
+                Text(
+                    stringResource(R.string.accounts_search_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 24.dp),
+                )
             }
         }
-        Text(
-            "${accountTypeLabel(account.type)} · ${account.currency}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
-        )
-        Text(formatCurrency(account.balance), style = MaterialTheme.typography.headlineSmall)
-
-        val chips = buildList {
-            if (account.includeInAvailableBalance) add(stringResource(R.string.accounts_included_available_balance))
-            if (account.includeInNetWorth) add(stringResource(R.string.accounts_included_net_worth))
-        }
-        if (chips.isNotEmpty()) {
-            Row(
-                modifier = Modifier.padding(top = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                chips.forEach { chip ->
-                    Text(
-                        chip,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
-            }
+        items(filtered, key = { it.id }) { account ->
+            AccountCard(
+                account,
+                onEditClick = { onEditClick(account) },
+                onScheduledChargesClick = if (supportsScheduledCharges(account)) {
+                    { onScheduledChargesClick(account.id) }
+                } else {
+                    null
+                },
+            )
         }
     }
 }
 
 /**
- * AFORE/PPR no admiten cargos programados (nexora-api, B14). Las archivadas tampoco aceptan
- * altas, pero se deja entrar si ya tienen cargos — para verlos (p. ej. pausados por el archivado).
+ * Cuenta: ícono del tipo con el color de su id, nombre, "Tipo · moneda" y saldo; abajo,
+ * las insignias (archivada, disponible, patrimonio) y las acciones de siempre (cargos
+ * programados si el tipo los admite, editar).
  */
-private fun supportsScheduledCharges(account: Account): Boolean =
-    account.type != AccountType.AFORE && account.type != AccountType.PPR
+@Composable
+private fun AccountCard(account: Account, onEditClick: () -> Unit, onScheduledChargesClick: (() -> Unit)?) {
+    val archived = account.status == AccountStatus.ARCHIVED
+    AppCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CategoryIconTile(icon = accountTypeIcon(account.type), hue = categoryHueFor(account.id))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    account.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (archived) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "${accountTypeLabel(account.type)} · ${account.currency}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(formatAmount(account.balance), style = MaterialTheme.typography.titleLarge)
+        }
+        val badges = buildList {
+            if (archived) add(stringResource(R.string.accounts_archived))
+            if (account.includeInAvailableBalance) add(stringResource(R.string.accounts_included_available_balance))
+            if (account.includeInNetWorth) add(stringResource(R.string.accounts_included_net_worth))
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                badges.forEach { PillBadge(it) }
+            }
+            if (onScheduledChargesClick != null) {
+                IconButton(onClick = onScheduledChargesClick) {
+                    Icon(Icons.Outlined.EventRepeat, contentDescription = stringResource(R.string.scheduled_charges_title))
+                }
+            }
+            IconButton(onClick = onEditClick) {
+                Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.action_edit))
+            }
+        }
+    }
+}
+
+private fun accountTypeIcon(type: AccountType): ImageVector = when (type) {
+    AccountType.DEBIT -> Icons.Outlined.AccountBalance
+    AccountType.SAVINGS -> Icons.Outlined.Savings
+    AccountType.CREDIT_CARD -> Icons.Outlined.CreditCard
+    AccountType.AFORE, AccountType.PPR -> Icons.Outlined.ShowChart
+}
 
 @Composable
 fun accountTypeLabel(type: AccountType): String = when (type) {
@@ -274,4 +256,21 @@ fun accountTypeLabel(type: AccountType): String = when (type) {
     AccountType.CREDIT_CARD -> stringResource(R.string.accounts_type_credit_card)
     AccountType.AFORE -> stringResource(R.string.accounts_type_afore)
     AccountType.PPR -> stringResource(R.string.accounts_type_ppr)
+}
+
+@NexoraPreviews
+@Composable
+private fun AccountCardPreview() = PreviewSurface {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        AccountCard(
+            Account("acc-1", "Nómina BBVA", AccountType.DEBIT, "MXN", 18_450.5, true, true, AccountStatus.ACTIVE),
+            onEditClick = {},
+            onScheduledChargesClick = {},
+        )
+        AccountCard(
+            Account("acc-2", "AFORE Sura", AccountType.AFORE, "MXN", 120_000.0, false, true, AccountStatus.ARCHIVED),
+            onEditClick = {},
+            onScheduledChargesClick = null,
+        )
+    }
 }
