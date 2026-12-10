@@ -53,6 +53,7 @@ import com.nexora.android.ui.dashboard.ErrorState
 import com.nexora.android.ui.dashboard.LoadingState
 import com.nexora.android.ui.dashboard.dayLabel
 import com.nexora.android.ui.dashboard.localDateOrNull
+import com.nexora.android.ui.dashboard.relativeDay
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -276,7 +277,10 @@ private fun SelectedDayCard(
     AppCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Text(dayLabel(day, today), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // "Hoy" / "Ayer" / "Mañana" encima de la fecha; otro día ya lo dice el título.
+                if (relativeDay(day, today) != null) {
+                    Text(dayLabel(day, today), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Text(day.format(dayTitleFormatter).replaceFirstChar { it.titlecase(esMx) }, style = MaterialTheme.typography.titleMedium)
             }
             Column(horizontalAlignment = Alignment.End) {
