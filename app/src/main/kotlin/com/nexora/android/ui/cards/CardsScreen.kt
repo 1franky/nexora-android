@@ -1,5 +1,6 @@
 package com.nexora.android.ui.cards
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,15 +9,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,8 +52,11 @@ import com.nexora.android.ui.components.ProgressBar
 import com.nexora.android.ui.components.progressOf
 import com.nexora.android.ui.dashboard.ErrorState
 import com.nexora.android.ui.dashboard.LoadingState
+import com.nexora.android.ui.dashboard.dueLabel
 import com.nexora.android.ui.theme.NexoraExtendedTheme
+import com.nexora.android.ui.theme.NexoraShape
 import com.nexora.android.ui.theme.cardGradientFor
+import java.time.LocalDate
 
 /** Aire al final para que el FAB (56 dp + 16 dp de margen) no tape la última tarjeta. */
 private val FabClearance = 104.dp
@@ -129,6 +135,7 @@ private fun CardsContent(
     onCardClick: (String) -> Unit,
     onEditClick: (CreditCard) -> Unit,
 ) {
+    val today = remember { LocalDate.now() }
     val summary = remember(cards) { payableSummary(cards) }
     val filtered = remember(cards, search) { filterCards(cards, search) }
     LazyColumn(
@@ -167,7 +174,7 @@ private fun CardsContent(
             }
         }
         items(filtered, key = { it.id }) { card ->
-            CardListItem(card, onClick = { onCardClick(card.id) }, onEditClick = { onEditClick(card) })
+            CardListItem(card, today, onClick = { onCardClick(card.id) }, onEditClick = { onEditClick(card) })
         }
     }
 }
@@ -219,7 +226,7 @@ private fun PayableSummaryCard(summary: PayableSummary) {
 
 /** Tarjeta física y, debajo, corte/pago y lo que hay que pagar (como antes: deuda, disponible y límite). */
 @Composable
-private fun CardListItem(card: CreditCard, onClick: () -> Unit, onEditClick: () -> Unit) {
+private fun CardListItem(card: CreditCard, today: LocalDate, onClick: () -> Unit, onEditClick: () -> Unit) {
     val archived = card.status == CreditCardStatus.ARCHIVED
     Column {
         CreditCardVisual(
@@ -234,17 +241,34 @@ private fun CardListItem(card: CreditCard, onClick: () -> Unit, onEditClick: () 
             onClick = onClick,
         )
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.cards_closing_and_due, card.closingDay, formatDateShort(card.nextPaymentDueDate)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                paymentDueInDays(card, today)?.let { days -> DueChip(dueLabel(today.plusDays(days), today)) }
+                Text(
+                    stringResource(R.string.cards_closing_and_due, card.closingDay, formatDateShort(card.nextPaymentDueDate)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Column(horizontalAlignment = Alignment.End) {
                 Text(stringResource(R.string.cards_debt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(formatAmount(card.currentDebt), style = MaterialTheme.typography.titleMedium)
             }
         }
+    }
+}
+
+/** Chip "Vence en N días" con reloj, como en web; solo lo lleva una tarjeta activa con deuda. */
+@Composable
+private fun DueChip(text: String) {
+    Row(
+        modifier = Modifier
+            .background(NexoraExtendedTheme.colors.primarySoft, NexoraShape.pill)
+            .padding(start = 8.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(Icons.Outlined.Schedule, contentDescription = null, tint = NexoraExtendedTheme.colors.onPrimarySoft, modifier = Modifier.size(14.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = NexoraExtendedTheme.colors.onPrimarySoft, maxLines = 1)
     }
 }
 

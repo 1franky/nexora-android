@@ -240,8 +240,9 @@ private fun greetingFor(hour: Int): Int = when (dayPartOf(hour)) {
     DayPart.NIGHT -> R.string.home_greeting_night
 }
 
+/** "Vence hoy" / "Vence mañana" / "Vence en N días" / "Venció hace N días" (Inicio y lista de tarjetas). */
 @Composable
-private fun dueLabel(dueDate: LocalDate, today: LocalDate): String {
+internal fun dueLabel(dueDate: LocalDate, today: LocalDate): String {
     val days = daysUntil(dueDate, today).toInt()
     return when {
         days < 0 -> pluralStringResource(R.plurals.home_overdue_days, -days, -days)
