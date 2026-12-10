@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EventRepeat
+import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,13 +20,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nexora.android.R
+import com.nexora.android.data.account.AccountType
 import com.nexora.android.data.scheduledcharge.ScheduledCharge
 import com.nexora.android.data.scheduledcharge.ScheduledChargeFrequency
 import com.nexora.android.data.scheduledcharge.ScheduledChargeStatus
-import com.nexora.android.ui.common.formatCurrency
+import com.nexora.android.ui.common.formatAmount
 import com.nexora.android.ui.common.formatDateMedium
+import com.nexora.android.ui.components.AppCard
+import com.nexora.android.ui.components.CategoryIconTile
+import com.nexora.android.ui.components.NexoraPreviews
+import com.nexora.android.ui.components.PreviewSurface
+import com.nexora.android.ui.theme.NexoraExtendedTheme
+import com.nexora.android.ui.theme.NexoraShape
+import com.nexora.android.ui.theme.categoryHueFor
 
 /** «Cada día 15» / «Cada 3 de marzo». */
 @Composable
@@ -41,67 +48,35 @@ fun frequencyLabel(frequency: ScheduledChargeFrequency, dayOfMonth: Int, monthOf
         yearlyTemplate = stringResource(R.string.scheduled_charges_frequency_yearly_desc),
     )
 
-/** "$119 MXN": formatCurrency (es-MX) + el código de la moneda de la cuenta, que puede no ser MXN. */
-fun formatAmountWithCurrency(amount: Double, currency: String): String = "${formatCurrency(amount)} $currency"
+/** "$119 MXN" / "$119.50 MXN": formatAmount (centavos solo si los hay) + el código de la moneda de la cuenta, que puede no ser MXN. */
+fun formatAmountWithCurrency(amount: Double, currency: String): String = "${formatAmount(amount)} $currency"
 
+/** Estado del cargo en píldora: activo en violeta tenue, pausado en ámbar, terminado o cancelado en gris. */
 @Composable
 fun ScheduledChargeStatusChip(status: ScheduledChargeStatus) {
+    val extended = NexoraExtendedTheme.colors
     val (label, background, content) = when (status) {
-        ScheduledChargeStatus.ACTIVE -> Triple(
-            stringResource(R.string.scheduled_charges_status_active),
-            MaterialTheme.colorScheme.primaryContainer,
-            MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-        ScheduledChargeStatus.PAUSED -> Triple(
-            stringResource(R.string.scheduled_charges_status_paused),
-            MaterialTheme.colorScheme.tertiaryContainer,
-            MaterialTheme.colorScheme.onTertiaryContainer,
-        )
-        ScheduledChargeStatus.FINISHED -> Triple(
-            stringResource(R.string.scheduled_charges_status_finished),
-            MaterialTheme.colorScheme.surfaceVariant,
-            MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        ScheduledChargeStatus.CANCELLED -> Triple(
-            stringResource(R.string.scheduled_charges_status_cancelled),
-            MaterialTheme.colorScheme.surfaceVariant,
-            MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        ScheduledChargeStatus.ACTIVE -> Triple(stringResource(R.string.scheduled_charges_status_active), extended.primarySoft, extended.onPrimarySoft)
+        ScheduledChargeStatus.PAUSED -> Triple(stringResource(R.string.scheduled_charges_status_paused), extended.warning.copy(alpha = 0.16f), extended.warning)
+        ScheduledChargeStatus.FINISHED -> Triple(stringResource(R.string.scheduled_charges_status_finished), extended.surfaceMuted, MaterialTheme.colorScheme.onSurfaceVariant)
+        ScheduledChargeStatus.CANCELLED -> Triple(stringResource(R.string.scheduled_charges_status_cancelled), extended.surfaceMuted, MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Text(
         label,
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.labelMedium,
         color = content,
+        maxLines = 1,
         modifier = Modifier
-            .background(background, RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .background(background, NexoraShape.pill)
+            .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
 
-/** Distintivo «Programado» para movimientos generados por un cargo programado (scheduledChargeId != null). */
-@Composable
-fun ScheduledBadge(modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(6.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Icon(
-            Icons.Filled.EventRepeat,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.size(11.dp),
-        )
-        Text(
-            stringResource(R.string.scheduled_charges_badge),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-    }
-}
-
+/**
+ * Cargo programado: ícono con el color de su categoría, nombre y estado, monto a la
+ * derecha; debajo frecuencia (y cuenta), próxima/última ejecución, el error si se pausó
+ * solo, y las acciones de siempre (pausar o reanudar, editar, cancelar).
+ */
 @Composable
 fun ScheduledChargeCard(
     charge: ScheduledCharge,
@@ -115,31 +90,22 @@ fun ScheduledChargeCard(
     val inactive = charge.status == ScheduledChargeStatus.FINISHED || charge.status == ScheduledChargeStatus.CANCELLED
     val primaryText = if (inactive) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-            .padding(14.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(charge.name, style = MaterialTheme.typography.titleMedium, color = primaryText, modifier = Modifier.weight(1f))
-            ScheduledChargeStatusChip(charge.status)
+    AppCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CategoryIconTile(icon = Icons.Outlined.EventRepeat, hue = categoryHueFor(charge.categoryId ?: charge.id))
+            Column(Modifier.weight(1f)) {
+                Text(charge.name, style = MaterialTheme.typography.titleMedium, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val subtitle = listOfNotNull(
+                    frequencyLabel(charge.frequency, charge.dayOfMonth, charge.monthOfYear),
+                    if (showAccount) charge.accountName else null,
+                ).joinToString(" · ")
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(formatAmountWithCurrency(charge.amount, charge.currency), style = MaterialTheme.typography.titleMedium, color = primaryText)
+                ScheduledChargeStatusChip(charge.status)
+            }
         }
-        Text(
-            formatAmountWithCurrency(charge.amount, charge.currency),
-            style = MaterialTheme.typography.titleSmall,
-            color = primaryText,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        val subtitle = listOfNotNull(
-            frequencyLabel(charge.frequency, charge.dayOfMonth, charge.monthOfYear),
-            if (showAccount) charge.accountName else null,
-        ).joinToString(" · ")
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         val nextRun = charge.nextRunDate
         val scheduleLine = when {
@@ -149,33 +115,32 @@ fun ScheduledChargeCard(
                 stringResource(R.string.scheduled_charges_ends_on, formatDateMedium(charge.endDate))
             else -> null
         }
-        if (scheduleLine != null) {
-            Text(scheduleLine, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-        }
-        charge.lastRunDate?.let {
-            Text(
-                stringResource(R.string.scheduled_charges_last_run, formatDateMedium(it)),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        val lastRun = charge.lastRunDate?.let { stringResource(R.string.scheduled_charges_last_run, formatDateMedium(it)) }
+        if (scheduleLine != null || lastRun != null) {
+            Column(Modifier.padding(top = 10.dp)) {
+                if (scheduleLine != null) Text(scheduleLine, style = MaterialTheme.typography.bodyMedium)
+                if (lastRun != null) {
+                    Text(lastRun, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
 
         if (charge.status == ScheduledChargeStatus.PAUSED && !charge.lastError.isNullOrBlank()) {
             Text(
                 charge.lastError,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer,
+                color = NexoraExtendedTheme.colors.expense,
                 modifier = Modifier
-                    .padding(top = 8.dp)
+                    .padding(top = 10.dp)
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .background(NexoraExtendedTheme.colors.expense.copy(alpha = 0.10f), NexoraShape.iconTile)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
 
         if (!inactive) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -189,7 +154,10 @@ fun ScheduledChargeCard(
                 }
                 TextButton(onClick = onEdit, enabled = !busy) { Text(stringResource(R.string.action_edit)) }
                 TextButton(onClick = onCancel, enabled = !busy) {
-                    Text(stringResource(R.string.scheduled_charges_action_cancel), color = if (busy) Color.Unspecified else MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.scheduled_charges_action_cancel),
+                        color = if (busy) Color.Unspecified else NexoraExtendedTheme.colors.expense,
+                    )
                 }
             }
         }
@@ -262,4 +230,22 @@ fun CancelScheduledChargeDialog(charge: ScheduledCharge, onConfirm: () -> Unit, 
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) } },
     )
+}
+
+@NexoraPreviews
+@Composable
+private fun ScheduledChargeCardPreview() = PreviewSurface {
+    val base = ScheduledCharge(
+        id = "sc-1", accountId = "acc-1", accountName = "Nómina BBVA", accountType = AccountType.DEBIT, currency = "MXN",
+        name = "Netflix", amount = 219.0, frequency = ScheduledChargeFrequency.MONTHLY, dayOfMonth = 15,
+        startDate = "2026-01-15", nextRunDate = "2026-12-15", lastRunDate = "2026-11-15",
+        status = ScheduledChargeStatus.ACTIVE, createdAt = "2026-01-01T00:00:00Z",
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScheduledChargeCard(base, showAccount = true, busy = false, onPause = {}, onResume = {}, onEdit = {}, onCancel = {})
+        ScheduledChargeCard(
+            base.copy(id = "sc-2", name = "Gimnasio", amount = 549.5, status = ScheduledChargeStatus.PAUSED, lastError = "La categoría se archivó."),
+            showAccount = false, busy = false, onPause = {}, onResume = {}, onEdit = {}, onCancel = {},
+        )
+    }
 }

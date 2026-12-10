@@ -4,21 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -28,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -40,13 +31,22 @@ import com.nexora.android.data.account.AccountRepository
 import com.nexora.android.data.category.CategoryRepository
 import com.nexora.android.data.scheduledcharge.ScheduledCharge
 import com.nexora.android.data.scheduledcharge.ScheduledChargeRepository
+import com.nexora.android.ui.components.AppCard
+import com.nexora.android.ui.components.EmptyState
 import com.nexora.android.ui.components.Fab
+import com.nexora.android.ui.components.PageHeader
+import com.nexora.android.ui.dashboard.BackButton
+import com.nexora.android.ui.dashboard.ErrorState
+import com.nexora.android.ui.dashboard.LoadingState
 
 /**
  * «Cargos programados» (A15): todos los del usuario, o solo los de una cuenta
  * si llega [accountId] (acceso desde Cuentas). El FAB da de alta uno nuevo,
  * con esa cuenta preseleccionada si la hay.
  */
+/** Aire al final para que el FAB (56 dp + 16 dp de margen) no tape el último cargo. */
+private val FabClearance = 104.dp
+
 @Composable
 fun ScheduledChargesScreen(
     accountId: String?,
@@ -74,6 +74,7 @@ fun ScheduledChargesScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             if (state is ScheduledChargesUiState.Success) {
                 Fab(onClick = { creating = true }, contentDescription = stringResource(R.string.scheduled_charges_new))
@@ -81,68 +82,42 @@ fun ScheduledChargesScreen(
         },
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                    Column {
-                        Text(stringResource(R.string.scheduled_charges_title), style = MaterialTheme.typography.headlineSmall)
-                        if (accountName != null) {
-                            Text(accountName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-
+            Column(Modifier.fillMaxSize()) {
+                PageHeader(
+                    title = stringResource(R.string.scheduled_charges_title),
+                    overline = accountName,
+                    navigation = { BackButton(onClick = onNavigateBack) },
+                )
                 when (state) {
-                    ScheduledChargesUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                    is ScheduledChargesUiState.Error -> Column(
-                        modifier = Modifier.fillMaxSize().padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                    ScheduledChargesUiState.Loading -> LoadingState()
+                    is ScheduledChargesUiState.Error -> ErrorState(state.message, onRetry = { viewModel.load(accountId, fallbackError) })
+                    is ScheduledChargesUiState.Success -> LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = FabClearance),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(state.message, style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = { viewModel.load(accountId, fallbackError) }, modifier = Modifier.padding(top = 16.dp)) {
-                            Text(stringResource(R.string.retry))
-                        }
-                    }
-                    is ScheduledChargesUiState.Success -> {
                         if (state.charges.isEmpty()) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(
-                                    stringResource(R.string.scheduled_charges_empty),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 32.dp),
-                                )
-                            }
-                        } else {
-                            LazyColumn(
-                                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 96.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                viewModel.actionError?.let { error ->
-                                    item(key = "action-error") {
-                                        Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                                    }
-                                }
-                                items(state.charges, key = { it.id }) { charge ->
-                                    ScheduledChargeCard(
-                                        charge = charge,
-                                        showAccount = accountId == null,
-                                        busy = viewModel.busyChargeId == charge.id,
-                                        onPause = { viewModel.pause(charge.id, actionFallbackError, fallbackError) },
-                                        onResume = { viewModel.resume(charge.id, actionFallbackError, fallbackError) },
-                                        onEdit = { editing = charge },
-                                        onCancel = { cancelling = charge },
-                                    )
+                            item(key = "empty") {
+                                AppCard(Modifier.fillMaxWidth()) {
+                                    EmptyState(icon = Icons.Outlined.EventRepeat, title = stringResource(R.string.scheduled_charges_empty))
                                 }
                             }
+                        }
+                        viewModel.actionError?.let { error ->
+                            item(key = "action-error") {
+                                Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                        items(state.charges, key = { it.id }) { charge ->
+                            ScheduledChargeCard(
+                                charge = charge,
+                                showAccount = accountId == null,
+                                busy = viewModel.busyChargeId == charge.id,
+                                onPause = { viewModel.pause(charge.id, actionFallbackError, fallbackError) },
+                                onResume = { viewModel.resume(charge.id, actionFallbackError, fallbackError) },
+                                onEdit = { editing = charge },
+                                onCancel = { cancelling = charge },
+                            )
                         }
                     }
                 }
