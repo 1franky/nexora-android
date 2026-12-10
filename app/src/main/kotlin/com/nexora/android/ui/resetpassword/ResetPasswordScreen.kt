@@ -1,46 +1,26 @@
 package com.nexora.android.ui.resetpassword
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.outlined.Password
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.nexora.android.R
 import com.nexora.android.data.auth.AuthRepository
-import com.nexora.android.ui.login.nexoraFieldColors
+import com.nexora.android.ui.login.AuthError
+import com.nexora.android.ui.login.AuthForm
+import com.nexora.android.ui.login.AuthHeader
+import com.nexora.android.ui.login.AuthScaffold
+import com.nexora.android.ui.login.AuthSubmitButton
+import com.nexora.android.ui.login.AuthTextField
+import com.nexora.android.ui.login.PasswordField
 
 /**
  * Segundo paso de A11: código de 6 dígitos + contraseña nueva + confirmar.
@@ -64,110 +44,38 @@ fun ResetPasswordScreen(
     val passwordMismatchError = stringResource(R.string.reset_password_mismatch)
     var passwordVisible by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.systemBars)
-            .imePadding()
-            .padding(horizontal = 32.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        IconButton(onClick = onNavigateBack, modifier = Modifier.padding(bottom = 8.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-        }
-
-        Text(stringResource(R.string.reset_password_title), style = MaterialTheme.typography.headlineMedium)
-        Text(
-            text = stringResource(R.string.reset_password_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
+    AuthScaffold(onNavigateBack = onNavigateBack) {
+        AuthHeader(
+            icon = Icons.Outlined.Password,
+            title = stringResource(R.string.reset_password_title),
+            subtitle = stringResource(R.string.reset_password_subtitle),
         )
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            OutlinedTextField(
-                value = uiState.email,
-                onValueChange = viewModel::onEmailChange,
-                label = { Text(stringResource(R.string.login_email_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                colors = nexoraFieldColors(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            OutlinedTextField(
-                value = uiState.code,
-                onValueChange = viewModel::onCodeChange,
-                label = { Text(stringResource(R.string.reset_password_code_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                colors = nexoraFieldColors(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            OutlinedTextField(
+        AuthForm {
+            AuthTextField(uiState.email, viewModel::onEmailChange, stringResource(R.string.login_email_label), KeyboardType.Email)
+            AuthTextField(uiState.code, viewModel::onCodeChange, stringResource(R.string.reset_password_code_label), KeyboardType.NumberPassword)
+            PasswordField(
                 value = uiState.newPassword,
                 onValueChange = viewModel::onNewPasswordChange,
-                label = { Text(stringResource(R.string.reset_password_new_password_label)) },
-                singleLine = true,
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                trailingIcon = {
-                    val description = stringResource(
-                        if (passwordVisible) R.string.password_toggle_hide else R.string.password_toggle_show,
-                    )
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        Icon(
-                            imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = description,
-                        )
-                    }
-                },
-                colors = nexoraFieldColors(),
-                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.reset_password_new_password_label),
+                visible = passwordVisible,
+                onToggleVisible = { passwordVisible = !passwordVisible },
             )
-
-            OutlinedTextField(
+            // Sin ojo propio: se muestra u oculta junto con la contraseña nueva, como antes.
+            PasswordField(
                 value = uiState.confirmPassword,
                 onValueChange = viewModel::onConfirmPasswordChange,
-                label = { Text(stringResource(R.string.reset_password_confirm_password_label)) },
-                singleLine = true,
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                colors = nexoraFieldColors(),
-                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.reset_password_confirm_password_label),
+                visible = passwordVisible,
+                onToggleVisible = null,
             )
-
-            if (uiState.error != null) {
-                Text(
-                    text = uiState.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-
-            Button(
+            AuthError(uiState.error)
+            AuthSubmitButton(
+                text = stringResource(R.string.reset_password_submit),
                 onClick = { viewModel.submit(fallbackError, passwordMismatchError, onSuccess = onNavigateToLogin) },
                 enabled = uiState.isSubmittable,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-            ) {
-                if (uiState.isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)
-                } else {
-                    Text(stringResource(R.string.reset_password_submit), style = MaterialTheme.typography.titleSmall)
-                }
-            }
+                loading = uiState.isLoading,
+            )
         }
     }
 }
