@@ -65,8 +65,15 @@ android {
         // domiciliaciones mensuales/anuales que el backend registra solas en tarjetas
         // (compra) o débito/ahorro (gasto), con distintivo «Programado» en movimientos;
         // además, un tipo de aviso desconocido ya no tumba la pantalla de Avisos.
-        versionCode = 11
-        versionName = "1.7.0"
+        // 1.8.0: rediseño visual completo (A16.1–A16.5) — tema claro/oscuro nuevo con
+        // violeta, barra inferior flotante, Inicio con hero del mes, Movimientos con
+        // calendario, tarjetas como tarjeta física con resumen «Por pagar», y el resto de
+        // pantallas (Cuentas, Cargos, SAT, Avisos, Ajustes, acceso, bloqueo) con el mismo
+        // lenguaje; arregla la lista de Cuentas cortada y el doble margen de las barras
+        // del sistema. Fixes: rotar o cambiar el tema ya no regresa a Dashboard, y el
+        // banner «Sin conexión» aparece sin reabrir la app al perder la red.
+        versionCode = 12
+        versionName = "1.8.0"
 
         // URL pública real de nexora-api (VPS). No hay sabor "local" todavía —
         // se agrega cuando haga falta apuntar a un backend en desarrollo.
