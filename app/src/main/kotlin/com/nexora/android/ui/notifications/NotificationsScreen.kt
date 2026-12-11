@@ -61,8 +61,10 @@ fun NotificationsScreen(
     notificationRepository: NotificationRepository,
     /** A15: tocar un aviso de cargo programado lleva a la pantalla de cargos (p. ej. para reanudar uno pausado). */
     onOpenScheduledCharges: () -> Unit = {},
-    /** A17: tocar un recordatorio de aportación o una meta cumplida lleva a Metas de ahorro. */
+    /** A17: un recordatorio de aportación lleva a la lista de metas (relatedEntityId es el periodo). */
     onOpenSavingsGoals: () -> Unit = {},
+    /** A17: «meta cumplida» trae el id de la meta y abre su detalle. */
+    onOpenSavingsGoal: (goalId: String) -> Unit = {},
 ) {
     val viewModel: NotificationsViewModel = viewModel(
         factory = viewModelFactory { initializer { NotificationsViewModel(notificationRepository) } },
@@ -111,7 +113,9 @@ fun NotificationsScreen(
                                 viewModel.markAsRead(notification.id, fallbackError)
                             }
                             if (opensScheduledCharges(notification.type)) onOpenScheduledCharges()
-                            if (opensSavingsGoals(notification.type)) onOpenSavingsGoals()
+                            if (opensSavingsGoals(notification.type)) {
+                                savingsGoalIdToOpen(notification)?.let(onOpenSavingsGoal) ?: onOpenSavingsGoals()
+                            }
                         },
                     )
                 }

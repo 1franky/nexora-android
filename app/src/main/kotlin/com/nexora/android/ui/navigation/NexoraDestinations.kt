@@ -65,6 +65,17 @@ sealed class NexoraDestination(val route: String) {
         fun routeFor(accountId: String? = null) = "scheduled-charges?accountId=${accountId.orEmpty()}"
     }
 
+    /** Metas de ahorro (A17): lista; el asistente se abre solo si no hay metas activas. */
+    data object SavingsGoals : NexoraDestination("savings-goals")
+
+    /** Asistente de nueva meta de ahorro (4 pasos). */
+    data object NewSavingsGoal : NexoraDestination("savings-goals/new")
+
+    /** Detalle de una meta: segmento "detail" para no chocar con [NewSavingsGoal]. */
+    data object SavingsGoalDetail : NexoraDestination("savings-goals/detail/{goalId}") {
+        fun routeFor(goalId: String) = "savings-goals/detail/$goalId"
+    }
+
     /** Detalle de una tarjeta — no es un destino fijo, se arma con el id. */
     data object CardDetail : NexoraDestination("cards/{cardId}") {
         fun routeFor(cardId: String) = "cards/$cardId"

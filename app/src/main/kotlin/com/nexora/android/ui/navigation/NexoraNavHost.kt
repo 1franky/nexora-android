@@ -44,6 +44,9 @@ import com.nexora.android.ui.register.RegisterScreen
 import com.nexora.android.ui.resetpassword.ResetPasswordScreen
 import com.nexora.android.ui.sat.SatConnectionScreen
 import com.nexora.android.ui.sat.SatInvoicesScreen
+import com.nexora.android.ui.savingsgoals.NewSavingsGoalScreen
+import com.nexora.android.ui.savingsgoals.SavingsGoalDetailScreen
+import com.nexora.android.ui.savingsgoals.SavingsGoalsScreen
 import com.nexora.android.ui.scheduledcharges.ScheduledChargesScreen
 import com.nexora.android.ui.settings.SettingsScreen
 import com.nexora.android.ui.transactions.MovementKind
@@ -252,7 +255,43 @@ private fun AuthenticatedAwareNavHost(
                         onNavigateToQuincena = { navController.navigate(NexoraDestination.Quincena.route) },
                         onNavigateToSettings = { navController.navigate(NexoraDestination.Settings.route) },
                         onNavigateToScheduledCharges = { navController.navigate(NexoraDestination.ScheduledCharges.routeFor()) },
+                        onNavigateToSavingsGoals = { navController.navigate(NexoraDestination.SavingsGoals.route) },
                     )
+                }
+                composable(NexoraDestination.SavingsGoals.route) {
+                    SavingsGoalsScreen(
+                        savingsGoalRepository = container.savingsGoalRepository,
+                        onNavigateBack = { navController.popBackStack() },
+                        onNewGoal = { navController.navigate(NexoraDestination.NewSavingsGoal.route) { launchSingleTop = true } },
+                        onOpenGoal = { goalId -> navController.navigate(NexoraDestination.SavingsGoalDetail.routeFor(goalId)) },
+                    )
+                }
+                composable(NexoraDestination.NewSavingsGoal.route) {
+                    NewSavingsGoalScreen(
+                        savingsGoalRepository = container.savingsGoalRepository,
+                        accountRepository = container.accountRepository,
+                        onClose = { navController.popBackStack() },
+                        // El asistente se reemplaza por el detalle: "atrás" desde ahí vuelve a la lista.
+                        onCreated = { goalId ->
+                            navController.navigate(NexoraDestination.SavingsGoalDetail.routeFor(goalId)) {
+                                popUpTo(NexoraDestination.NewSavingsGoal.route) { inclusive = true }
+                            }
+                        },
+                    )
+                }
+                composable(
+                    route = NexoraDestination.SavingsGoalDetail.route,
+                    arguments = listOf(navArgument("goalId") { type = NavType.StringType }),
+                ) { backStackEntry ->
+                    val goalId = backStackEntry.arguments?.getString("goalId")
+                    if (goalId != null) {
+                        SavingsGoalDetailScreen(
+                            goalId = goalId,
+                            savingsGoalRepository = container.savingsGoalRepository,
+                            accountRepository = container.accountRepository,
+                            onNavigateBack = { navController.popBackStack() },
+                        )
+                    }
                 }
                 composable(NexoraDestination.Settings.route) {
                     SettingsScreen(
@@ -374,6 +413,8 @@ private fun AuthenticatedAwareNavHost(
                     NotificationsScreen(
                         notificationRepository = container.notificationRepository,
                         onOpenScheduledCharges = { navController.navigate(NexoraDestination.ScheduledCharges.routeFor()) },
+                        onOpenSavingsGoals = { navController.navigate(NexoraDestination.SavingsGoals.route) },
+                        onOpenSavingsGoal = { goalId -> navController.navigate(NexoraDestination.SavingsGoalDetail.routeFor(goalId)) },
                     )
                 }
             }
