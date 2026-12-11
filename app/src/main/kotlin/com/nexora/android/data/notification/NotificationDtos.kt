@@ -27,6 +27,12 @@ enum class NotificationType {
     SCHEDULED_CHARGE_POSTED, SCHEDULED_CHARGE_FAILED,
 
     /**
+     * B16 (nexora-api): recordatorio de aportación a una meta de ahorro (3 días antes / el mismo
+     * día; relatedEntityId = id del periodo) y meta cumplida (relatedEntityId = id de la meta).
+     */
+    SAVINGS_CONTRIBUTION_DUE_SOON, SAVINGS_CONTRIBUTION_DUE, SAVINGS_GOAL_COMPLETED,
+
+    /**
      * Cualquier tipo que el backend agregue en el futuro y esta versión de la app no conozca
      * (ver [NotificationTypeSerializer]) — para que el crash de 1.5.2 no se repita con cada
      * tipo nuevo: la notificación se muestra igual (título y mensaje vienen del backend) con

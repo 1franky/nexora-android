@@ -25,6 +25,8 @@ import com.nexora.android.data.offline.OfflineCache
 import com.nexora.android.data.offline.OfflineDatabase
 import com.nexora.android.data.sat.SatApi
 import com.nexora.android.data.sat.SatRepository
+import com.nexora.android.data.savingsgoal.SavingsGoalApi
+import com.nexora.android.data.savingsgoal.SavingsGoalRepository
 import com.nexora.android.data.scheduledcharge.ScheduledChargeApi
 import com.nexora.android.data.scheduledcharge.ScheduledChargeRepository
 import com.nexora.android.data.transaction.TransactionApi
@@ -101,8 +103,9 @@ class AppContainer(context: Context) {
     private val categoryApi: CategoryApi = retrofit.create()
     private val notificationApi: NotificationApi = retrofit.create()
 
-    // Sin escrituras encoladas (ver ScheduledChargeRepository): SyncWorker no la necesita.
+    // Sin escrituras encoladas (ver ScheduledChargeRepository y SavingsGoalRepository): SyncWorker no las necesita.
     private val scheduledChargeApi: ScheduledChargeApi = retrofit.create()
+    private val savingsGoalApi: SavingsGoalApi = retrofit.create()
 
     // Públicas (no solo `private val`): SyncWorker las necesita para reintentar
     // escrituras encoladas fuera de cualquier repositorio (ver NexoraWorkerFactory).
@@ -149,4 +152,5 @@ class AppContainer(context: Context) {
     val notificationRepository = NotificationRepository(notificationApi)
     val satRepository = SatRepository(satApi, offlineCache, pendingOperationDao, syncScheduler, json)
     val scheduledChargeRepository = ScheduledChargeRepository(scheduledChargeApi, offlineCache)
+    val savingsGoalRepository = SavingsGoalRepository(savingsGoalApi, offlineCache)
 }

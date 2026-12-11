@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.Speed
@@ -110,6 +111,7 @@ fun DashboardScreen(
     onNavigateToQuincena: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToScheduledCharges: () -> Unit,
+    onNavigateToSavingsGoals: () -> Unit,
 ) {
     val viewModel: DashboardViewModel = viewModel(
         factory = viewModelFactory {
@@ -136,6 +138,7 @@ fun DashboardScreen(
                 onNavigateToQuincena = onNavigateToQuincena,
                 onNavigateToSettings = onNavigateToSettings,
                 onNavigateToScheduledCharges = onNavigateToScheduledCharges,
+                onNavigateToSavingsGoals = onNavigateToSavingsGoals,
             ),
         )
     }
@@ -152,6 +155,7 @@ private class DashboardActions(
     val onNavigateToQuincena: () -> Unit,
     val onNavigateToSettings: () -> Unit,
     val onNavigateToScheduledCharges: () -> Unit,
+    val onNavigateToSavingsGoals: () -> Unit,
 )
 
 @Composable
@@ -361,7 +365,7 @@ private fun LastSevenDaysCard(days: List<DayTotal>, today: LocalDate, money: (Do
 private class QuickAction(val icon: ImageVector, val label: Int, val primary: Boolean = false, val onClick: () -> Unit)
 
 /**
- * Rejilla fija de 3 x 2: todas las acciones a la vista, sin desplazamiento
+ * Rejilla fija de 3 columnas (3 + 3 + 1): todas las acciones a la vista, sin desplazamiento
  * horizontal, y etiquetas de una sola línea.
  */
 @Composable
@@ -378,11 +382,15 @@ private fun QuickActions(actions: DashboardActions) {
         QuickAction(Icons.Outlined.Payments, R.string.dashboard_action_pay, onClick = actions.onNavigateToCards),
         // A15: suscripciones/domiciliaciones que se registran solas cada mes/año.
         QuickAction(Icons.Outlined.EventRepeat, R.string.dashboard_action_scheduled_charges, onClick = actions.onNavigateToScheduledCharges),
+        // A17: metas de ahorro con aportaciones manuales y recordatorios.
+        QuickAction(Icons.Outlined.Savings, R.string.savings_goals_dashboard_action, onClick = actions.onNavigateToSavingsGoals),
     )
     AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 8.dp, horizontal = 8.dp)) {
         all.chunked(QUICK_ACTION_COLUMNS).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { action -> QuickActionCell(action, Modifier.weight(1f)) }
+                // La última fila puede quedar incompleta: huecos para que las celdas sigan alineadas por columna.
+                repeat(QUICK_ACTION_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -437,7 +445,7 @@ private fun DashboardContentPreview() = PreviewSurface {
                 scheduledCharges = emptyList(),
             ),
             today = today,
-            actions = DashboardActions({}, {}, {}, {}, {}, {}, {}, {}, {}),
+            actions = DashboardActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 }

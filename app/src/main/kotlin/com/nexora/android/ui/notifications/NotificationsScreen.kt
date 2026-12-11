@@ -20,7 +20,9 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.EventRepeat
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,6 +61,10 @@ fun NotificationsScreen(
     notificationRepository: NotificationRepository,
     /** A15: tocar un aviso de cargo programado lleva a la pantalla de cargos (p. ej. para reanudar uno pausado). */
     onOpenScheduledCharges: () -> Unit = {},
+    /** A17: un recordatorio de aportación lleva a la lista de metas (relatedEntityId es el periodo). */
+    onOpenSavingsGoals: () -> Unit = {},
+    /** A17: «meta cumplida» trae el id de la meta y abre su detalle. */
+    onOpenSavingsGoal: (goalId: String) -> Unit = {},
 ) {
     val viewModel: NotificationsViewModel = viewModel(
         factory = viewModelFactory { initializer { NotificationsViewModel(notificationRepository) } },
@@ -107,6 +113,9 @@ fun NotificationsScreen(
                                 viewModel.markAsRead(notification.id, fallbackError)
                             }
                             if (opensScheduledCharges(notification.type)) onOpenScheduledCharges()
+                            if (opensSavingsGoals(notification.type)) {
+                                savingsGoalIdToOpen(notification)?.let(onOpenSavingsGoal) ?: onOpenSavingsGoals()
+                            }
                         },
                     )
                 }
@@ -122,6 +131,8 @@ private fun iconFor(type: NotificationType): ImageVector = when (type) {
     NotificationType.SAT_SYNC_COMPLETED, NotificationType.SAT_SYNC_FAILED -> Icons.Outlined.Description
     NotificationType.SCHEDULED_CHARGE_POSTED -> Icons.Outlined.EventRepeat
     NotificationType.SCHEDULED_CHARGE_FAILED -> Icons.Outlined.EventBusy
+    NotificationType.SAVINGS_CONTRIBUTION_DUE_SOON, NotificationType.SAVINGS_CONTRIBUTION_DUE -> Icons.Outlined.Savings
+    NotificationType.SAVINGS_GOAL_COMPLETED -> Icons.Outlined.EmojiEvents
 }
 
 /** Descripción accesible del ícono — el título/mensaje ya vienen redactados del backend. */
@@ -129,6 +140,9 @@ private fun iconFor(type: NotificationType): ImageVector = when (type) {
 private fun iconDescriptionFor(type: NotificationType): String? = when (type) {
     NotificationType.SCHEDULED_CHARGE_POSTED -> stringResource(R.string.notifications_type_scheduled_charge_posted)
     NotificationType.SCHEDULED_CHARGE_FAILED -> stringResource(R.string.notifications_type_scheduled_charge_failed)
+    NotificationType.SAVINGS_CONTRIBUTION_DUE_SOON -> stringResource(R.string.notifications_type_savings_due_soon)
+    NotificationType.SAVINGS_CONTRIBUTION_DUE -> stringResource(R.string.notifications_type_savings_due)
+    NotificationType.SAVINGS_GOAL_COMPLETED -> stringResource(R.string.notifications_type_savings_completed)
     else -> null
 }
 
@@ -201,6 +215,10 @@ private fun NotificationRowPreview() = PreviewSurface {
         )
         NotificationRow(
             Notification("n2", NotificationType.SCHEDULED_CHARGE_FAILED, "Netflix se pausó", "La categoría se archivó.", status = NotificationStatus.UNREAD, createdAt = "2026-12-09T09:00:00Z"),
+            onClick = {},
+        )
+        NotificationRow(
+            Notification("n4", NotificationType.SAVINGS_CONTRIBUTION_DUE_SOON, "Aportación a «Viaje» en 3 días", "Te toca aportar $1,000 el 15 ene.", status = NotificationStatus.UNREAD, createdAt = "2026-12-12T08:00:00Z"),
             onClick = {},
         )
         NotificationRow(

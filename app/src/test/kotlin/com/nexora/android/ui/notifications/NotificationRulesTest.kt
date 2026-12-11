@@ -5,6 +5,7 @@ import com.nexora.android.data.notification.NotificationStatus
 import com.nexora.android.data.notification.NotificationType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,5 +38,24 @@ class NotificationRulesTest {
         assertTrue(isActionable(notification(NotificationType.PAYMENT_DUE, NotificationStatus.UNREAD)))
         assertTrue(isActionable(notification(NotificationType.SCHEDULED_CHARGE_POSTED, NotificationStatus.READ)))
         assertFalse(isActionable(notification(NotificationType.PAYMENT_DUE, NotificationStatus.READ)))
+    }
+
+    @Test
+    fun `los avisos de metas de ahorro llevan a Metas aunque ya esten leidos`() {
+        assertTrue(opensSavingsGoals(NotificationType.SAVINGS_CONTRIBUTION_DUE_SOON))
+        assertTrue(opensSavingsGoals(NotificationType.SAVINGS_CONTRIBUTION_DUE))
+        assertTrue(opensSavingsGoals(NotificationType.SAVINGS_GOAL_COMPLETED))
+        assertFalse(opensSavingsGoals(NotificationType.PAYMENT_DUE_SOON))
+        assertFalse(opensSavingsGoals(NotificationType.SCHEDULED_CHARGE_POSTED))
+        assertTrue(isActionable(notification(NotificationType.SAVINGS_GOAL_COMPLETED, NotificationStatus.READ)))
+    }
+
+    @Test
+    fun `meta cumplida abre su detalle y los recordatorios van a la lista`() {
+        val completed = notification(NotificationType.SAVINGS_GOAL_COMPLETED, NotificationStatus.UNREAD).copy(relatedEntityId = "g1")
+        val reminder = notification(NotificationType.SAVINGS_CONTRIBUTION_DUE, NotificationStatus.UNREAD).copy(relatedEntityId = "p1")
+        assertEquals("g1", savingsGoalIdToOpen(completed))
+        assertNull(savingsGoalIdToOpen(reminder))
+        assertNull(savingsGoalIdToOpen(notification(NotificationType.SAVINGS_GOAL_COMPLETED, NotificationStatus.READ)))
     }
 }
