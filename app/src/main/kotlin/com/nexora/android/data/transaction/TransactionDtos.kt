@@ -33,6 +33,11 @@ data class Transaction(
      * manda, y el Json de AppContainer ya ignora campos desconocidos en sentido contrario.
      */
     val scheduledChargeId: String? = null,
+    /**
+     * B16 (nexora-api): id de la meta de ahorro si esta transferencia es una aportación. El
+     * backend bloquea borrarla desde Movimientos («Elimínala desde la meta»); se borra desde la meta.
+     */
+    val savingsGoalId: String? = null,
 )
 
 @Serializable
