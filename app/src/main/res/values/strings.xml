@@ -274,6 +274,9 @@
         <item quantity="other">%d sin leer</item>
     </plurals>
     <string name="notifications_type_scheduled_charge_posted">Cargo programado registrado</string>
+    <string name="notifications_type_savings_due_soon">Aportación a meta de ahorro próxima</string>
+    <string name="notifications_type_savings_due">Aportación a meta de ahorro hoy</string>
+    <string name="notifications_type_savings_completed">Meta de ahorro cumplida</string>
     <string name="notifications_type_scheduled_charge_failed">Cargo programado pausado por un error</string>
 
     <!-- Cargos programados (A15) -->
@@ -286,6 +289,8 @@
     <string name="scheduled_charges_action_error">No se pudo completar la acción. Revisa tu conexión e intenta de nuevo.</string>
     <string name="scheduled_charges_save_error">No se pudo guardar el cargo programado. Revisa tu conexión e intenta de nuevo.</string>
     <string name="scheduled_charges_badge">Programado</string>
+    <!-- A17: transferencia que es una aportación a una meta de ahorro (Transaction.savingsGoalId). -->
+    <string name="savings_goals_badge">Meta</string>
     <string name="scheduled_charges_status_active">Activo</string>
     <string name="scheduled_charges_status_paused">Pausado</string>
     <string name="scheduled_charges_status_finished">Terminado</string>

@@ -11,6 +11,14 @@ fun unreadCount(notifications: List<Notification>): Int = notifications.count { 
 fun opensScheduledCharges(type: NotificationType): Boolean =
     type == NotificationType.SCHEDULED_CHARGE_POSTED || type == NotificationType.SCHEDULED_CHARGE_FAILED
 
-/** Tocar un aviso hace algo si está sin leer (se marca como leído) o si lleva a cargos programados. */
+/** A17: los recordatorios de aportación y la meta cumplida llevan a Metas de ahorro. */
+fun opensSavingsGoals(type: NotificationType): Boolean =
+    type == NotificationType.SAVINGS_CONTRIBUTION_DUE_SOON ||
+        type == NotificationType.SAVINGS_CONTRIBUTION_DUE ||
+        type == NotificationType.SAVINGS_GOAL_COMPLETED
+
+/** Tocar un aviso hace algo si está sin leer (se marca como leído) o si lleva a otra pantalla. */
 fun isActionable(notification: Notification): Boolean =
-    notification.status == NotificationStatus.UNREAD || opensScheduledCharges(notification.type)
+    notification.status == NotificationStatus.UNREAD ||
+        opensScheduledCharges(notification.type) ||
+        opensSavingsGoals(notification.type)

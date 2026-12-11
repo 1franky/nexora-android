@@ -120,7 +120,11 @@ internal fun TransactionMovementRow(
             subtitle = movementSubtitle(date = formatDateShort(transaction.date), time = null, method = method),
             amount = signedAmount(transaction.balanceEffect),
             amountColor = if (transaction.balanceEffect > 0) NexoraExtendedTheme.colors.income else MaterialTheme.colorScheme.onSurface,
-            badge = transaction.scheduledChargeId?.let { stringResource(R.string.scheduled_charges_badge) },
+            badge = when {
+                transaction.savingsGoalId != null -> stringResource(R.string.savings_goals_badge)
+                transaction.scheduledChargeId != null -> stringResource(R.string.scheduled_charges_badge)
+                else -> null
+            },
             onClick = if (hasActions) ({ menuOpen = true }) else null,
         )
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

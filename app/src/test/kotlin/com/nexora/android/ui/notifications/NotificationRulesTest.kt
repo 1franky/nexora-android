@@ -38,4 +38,14 @@ class NotificationRulesTest {
         assertTrue(isActionable(notification(NotificationType.SCHEDULED_CHARGE_POSTED, NotificationStatus.READ)))
         assertFalse(isActionable(notification(NotificationType.PAYMENT_DUE, NotificationStatus.READ)))
     }
+
+    @Test
+    fun `los avisos de metas de ahorro llevan a Metas aunque ya esten leidos`() {
+        assertTrue(opensSavingsGoals(NotificationType.SAVINGS_CONTRIBUTION_DUE_SOON))
+        assertTrue(opensSavingsGoals(NotificationType.SAVINGS_CONTRIBUTION_DUE))
+        assertTrue(opensSavingsGoals(NotificationType.SAVINGS_GOAL_COMPLETED))
+        assertFalse(opensSavingsGoals(NotificationType.PAYMENT_DUE_SOON))
+        assertFalse(opensSavingsGoals(NotificationType.SCHEDULED_CHARGE_POSTED))
+        assertTrue(isActionable(notification(NotificationType.SAVINGS_GOAL_COMPLETED, NotificationStatus.READ)))
+    }
 }
