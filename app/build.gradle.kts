@@ -72,8 +72,13 @@ android {
         // lenguaje; arregla la lista de Cuentas cortada y el doble margen de las barras
         // del sistema. Fixes: rotar o cambiar el tema ya no regresa a Dashboard, y el
         // banner «Sin conexión» aparece sin reabrir la app al perder la red.
-        versionCode = 12
-        versionName = "1.8.0"
+        // 1.9.0: metas de ahorro (A17, backend B16 + web W15) — asistente que propone la
+        // meta del año, seis planes (fijo, escaleras ascendente/descendente/sorpresa,
+        // tablero y ruleta), aportaciones manuales eligiendo la cuenta de origen hacia la
+        // cuenta de ahorro fija de la meta, racha, avisos de aportación y distintivo «Meta»
+        // en movimientos; acceso rápido «Metas» en Inicio.
+        versionCode = 13
+        versionName = "1.9.0"
 
         // URL pública real de nexora-api (VPS). No hay sabor "local" todavía —
         // se agrega cuando haga falta apuntar a un backend en desarrollo.
