@@ -188,26 +188,31 @@ fun parseWholeAmount(text: String): Long? {
     return value.toLong()
 }
 
-/** Aviso al cambiar el monto sugerido: la diferencia se reparte entre lo pendiente (regla 5 de B16). */
+/** Aviso al cambiar el monto sugerido: lo que falte se reparte en lo pendiente; lo de más es ahorro extra (regla 5 de B16). */
 sealed interface ContributionNotice {
-    /** Con esto se cubre todo lo que falta: la meta queda cumplida. */
+    /** Es la última aportación pendiente y cubre lo que falta: la meta queda cumplida. */
     data object CompletesGoal : ContributionNotice
 
-    /** [perSlot] es aproximado: el backend reparte en pesos enteros y el residuo va a una casilla. */
-    data class Redistributes(val delta: Double, val pendingSlots: Int, val perSlot: Double) : ContributionNotice
+    /** Aporta [extra] de más: las aportaciones pendientes no cambian. */
+    data class ExtraSavings(val extra: Double) : ContributionNotice
+
+    /** Aporta [shortfall] de menos. [perSlot] es aproximado: el backend reparte en pesos enteros y el residuo va a una casilla. */
+    data class Redistributes(val shortfall: Double, val pendingSlots: Int, val perSlot: Double) : ContributionNotice
 }
 
 private const val CENT = 0.005
 
 fun contributionNotice(goal: SavingsGoal, period: SavingsPeriod, cellId: String?, amount: Double): ContributionNotice? {
     val suggested = suggestedContribution(goal, period, cellId) ?: return null
-    if (amount >= goal.remainingAmount - CENT) return ContributionNotice.CompletesGoal
-    val delta = amount - suggested
-    if (abs(delta) < CENT) return null
     val chosenCell = period.cellId ?: cellId
     val others = goal.cells.count { it.status == SavingsSlotStatus.PENDING && it.id != chosenCell }
-    if (others == 0) return null
-    return ContributionNotice.Redistributes(delta = delta, pendingSlots = others, perSlot = abs(delta) / others)
+    val delta = amount - suggested
+    return when {
+        others == 0 -> ContributionNotice.CompletesGoal.takeIf { delta > -CENT || amount >= goal.remainingAmount - CENT }
+        abs(delta) < CENT -> null
+        delta > 0 -> ContributionNotice.ExtraSavings(delta)
+        else -> ContributionNotice.Redistributes(shortfall = -delta, pendingSlots = others, perSlot = -delta / others)
+    }
 }
 
 // --- Asistente ---

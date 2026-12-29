@@ -201,11 +201,12 @@ private fun amountLabel(amount: Double?, goal: SavingsGoal): String = amount?.le
 @Composable
 private fun noticeText(notice: ContributionNotice): String = when (notice) {
     ContributionNotice.CompletesGoal -> stringResource(R.string.savings_goals_contribution_completes)
+    is ContributionNotice.ExtraSavings -> stringResource(R.string.savings_goals_contribution_more, formatAmount(notice.extra))
     is ContributionNotice.Redistributes -> pluralStringResource(
-        if (notice.delta > 0) R.plurals.savings_goals_contribution_more else R.plurals.savings_goals_contribution_less,
+        R.plurals.savings_goals_contribution_less,
         notice.pendingSlots,
         notice.pendingSlots,
-        formatAmount(kotlin.math.abs(notice.delta)),
+        formatAmount(notice.shortfall),
         formatAmount(notice.perSlot),
     )
 }

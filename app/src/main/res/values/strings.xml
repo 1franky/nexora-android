@@ -570,11 +570,7 @@
     <string name="savings_goals_contribution_amount">Monto</string>
     <string name="savings_goals_contribution_suggested">Sugerido: %1$s</string>
     <string name="savings_goals_contribution_amount_invalid">Escribe un monto mayor a cero, con máximo dos decimales.</string>
-    <plurals name="savings_goals_contribution_more">
-        <item quantity="one">Aportas %2$s de más: la aportación pendiente bajará unos %3$s.</item>
-        <item quantity="many">Aportas %2$s de más: las %1$d aportaciones pendientes bajarán unos %3$s cada una.</item>
-        <item quantity="other">Aportas %2$s de más: las %1$d aportaciones pendientes bajarán unos %3$s cada una.</item>
-    </plurals>
+    <string name="savings_goals_contribution_more">Aportas %1$s de más: es ahorro extra y las aportaciones pendientes no cambian.</string>
     <plurals name="savings_goals_contribution_less">
         <item quantity="one">Aportas %2$s de menos: la aportación pendiente subirá unos %3$s.</item>
         <item quantity="many">Aportas %2$s de menos: las %1$d aportaciones pendientes subirán unos %3$s cada una.</item>
