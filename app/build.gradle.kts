@@ -77,8 +77,11 @@ android {
         // tablero y ruleta), aportaciones manuales eligiendo la cuenta de origen hacia la
         // cuenta de ahorro fija de la meta, racha, avisos de aportación y distintivo «Meta»
         // en movimientos; acceso rápido «Metas» en Inicio.
-        versionCode = 13
-        versionName = "1.9.0"
+        // 1.9.1: metas de ahorro — aportar de más se avisa como ahorro extra (el backend ya
+        // no lo descuenta de las aportaciones pendientes) y «cumples tu meta» solo sale en
+        // la última aportación pendiente.
+        versionCode = 14
+        versionName = "1.9.1"
 
         // URL pública real de nexora-api (VPS). No hay sabor "local" todavía —
         // se agrega cuando haga falta apuntar a un backend en desarrollo.
