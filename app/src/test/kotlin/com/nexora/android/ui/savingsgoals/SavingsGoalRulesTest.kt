@@ -230,9 +230,19 @@ class SavingsGoalRulesTest {
             remaining = 3000.0,
         )
         assertNull(contributionNotice(g, p1, null, 1000.0))
-        assertEquals(ContributionNotice.Redistributes(delta = 200.0, pendingSlots = 2, perSlot = 100.0), contributionNotice(g, p1, null, 1200.0))
-        assertEquals(ContributionNotice.Redistributes(delta = -300.0, pendingSlots = 2, perSlot = 150.0), contributionNotice(g, p1, null, 700.0))
-        assertEquals(ContributionNotice.CompletesGoal, contributionNotice(g, p1, null, 3000.0))
+        assertEquals(ContributionNotice.ExtraSavings(200.0), contributionNotice(g, p1, null, 1200.0))
+        assertEquals(ContributionNotice.Redistributes(shortfall = 300.0, pendingSlots = 2, perSlot = 150.0), contributionNotice(g, p1, null, 700.0))
+        // Cubrir lo que falta con periodos pendientes no cierra la meta: sigue siendo ahorro extra.
+        assertEquals(ContributionNotice.ExtraSavings(2000.0), contributionNotice(g, p1, null, 3000.0))
+
+        val last = goal(
+            periods = listOf(p1),
+            cells = listOf(cell("c1", 1000.0), cell("c2", 1000.0, SavingsSlotStatus.PAID)),
+            remaining = 900.0,
+        )
+        assertEquals(ContributionNotice.CompletesGoal, contributionNotice(last, p1, null, 1000.0))
+        assertEquals(ContributionNotice.CompletesGoal, contributionNotice(last, p1, null, 900.0))
+        assertNull(contributionNotice(last, p1, null, 800.0))
     }
 
     // --- Asistente ---

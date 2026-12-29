@@ -19,7 +19,7 @@ enum class SavingsStrategy { FIXED, LADDER_UP, LADDER_DOWN, LADDER_SHUFFLED, BOA
 @Serializable
 enum class SavingsGoalStatus { ACTIVE, COMPLETED, CANCELLED }
 
-/** Estado de un periodo o casilla. COVERED = ya no hace falta: lo cubrieron aportaciones de más. */
+/** Estado de un periodo o casilla. COVERED = ya no hace falta para llegar a la meta. */
 @Serializable
 enum class SavingsSlotStatus { PENDING, PAID, COVERED }
 
@@ -80,7 +80,7 @@ data class ContributionRequest(
     val periodId: String,
     /** Cuenta DEBIT o SAVINGS activa, distinta de la de la meta y en su misma moneda. */
     val fromAccountId: String,
-    /** null = el monto que toca; si es distinto, la diferencia se reparte en lo pendiente. */
+    /** null = el monto que toca; si es menor, lo que falta se reparte en lo pendiente; si es mayor, lo pendiente no cambia. */
     val amount: Double? = null,
     /** null = hoy. */
     val date: String? = null,
