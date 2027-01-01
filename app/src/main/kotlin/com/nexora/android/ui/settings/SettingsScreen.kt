@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -57,6 +58,7 @@ fun SettingsScreen(
     appLockManager: AppLockManager,
     onNavigateBack: () -> Unit,
     onNavigateToSat: () -> Unit,
+    onNavigateToNotificationSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     val viewModel: SettingsViewModel = viewModel(
@@ -102,6 +104,21 @@ fun SettingsScreen(
                     checked = viewModel.lockEnabled,
                     onCheckedChange = viewModel::onLockEnabledChange,
                     enabled = biometricAvailable,
+                )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            SettingsRow(
+                icon = Icons.Outlined.Notifications,
+                title = stringResource(R.string.notification_settings_title),
+                subtitle = stringResource(R.string.notification_settings_menu_subtitle),
+                onClick = onNavigateToNotificationSettings,
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 

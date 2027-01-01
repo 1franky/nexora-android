@@ -23,6 +23,7 @@ import com.nexora.android.data.notification.NotificationRepository
 import com.nexora.android.data.offline.ConnectivityObserver
 import com.nexora.android.data.offline.OfflineCache
 import com.nexora.android.data.offline.OfflineDatabase
+import com.nexora.android.data.push.PushManager
 import com.nexora.android.data.sat.SatApi
 import com.nexora.android.data.sat.SatRepository
 import com.nexora.android.data.savingsgoal.SavingsGoalApi
@@ -38,6 +39,9 @@ import com.nexora.android.ui.theme.ThemePreference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -139,9 +143,22 @@ class AppContainer(context: Context) {
         applicationScope.launch {
             connectivityObserver.isOnline.collect { online -> if (online) syncScheduler.requestSync() }
         }
+        // A18: registra el teléfono al iniciar sesión y en cada arranque, en cuanto haya red.
+        applicationScope.launch {
+            combine(authRepository.isAuthenticated, connectivityObserver.isOnline) { session, online -> session && online }
+                .distinctUntilChanged()
+                .collect { ready -> if (ready) pushManager.register() }
+        }
     }
 
-    val authRepository = AuthRepository(authApi, usersApi, tokenStore)
+    /** Firebase cambió el token de esta instalación; sin sesión se registrará al iniciarla. */
+    fun onPushTokenChanged() {
+        applicationScope.launch { if (authRepository.isAuthenticated.first()) pushManager.register() }
+    }
+
+    val pushManager = PushManager(context.applicationContext, notificationApi)
+
+    val authRepository = AuthRepository(authApi, usersApi, tokenStore, onBeforeLogout = pushManager::unregister)
     val userRepository = UserRepository(usersApi)
     val dashboardRepository = DashboardRepository(dashboardApi, offlineCache)
     val accountRepository = AccountRepository(accountApi, offlineCache, pendingOperationDao, syncScheduler, json)

@@ -36,6 +36,9 @@ sealed class NexoraDestination(val route: String) {
     /** Ajustes (A10): por ahora solo el toggle de bloqueo con huella digital. */
     data object Settings : NexoraDestination("settings")
 
+    /** Ajustes › Avisos (A18): push y email por categoría. */
+    data object NotificationSettings : NexoraDestination("settings/notifications")
+
     /**
      * Conexión SAT (A12): alta de la e.firma o panel de estado. La entrada
      * (desde Ajustes) exige un `BiometricPrompt` fresco antes de navegar

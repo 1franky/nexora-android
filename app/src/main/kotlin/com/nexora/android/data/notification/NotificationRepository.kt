@@ -11,4 +11,11 @@ class NotificationRepository(private val notificationApi: NotificationApi) {
 
     suspend fun markAllAsRead(fallbackError: String) =
         apiCall(fallbackError) { notificationApi.markAllAsRead() }
+
+    suspend fun preferences(fallbackError: String): List<NotificationPreference> =
+        apiCall(fallbackError) { notificationApi.preferences().preferences }
+
+    suspend fun updatePreference(preference: NotificationPreference, fallbackError: String) {
+        apiCall(fallbackError) { notificationApi.updatePreferences(NotificationPreferences(listOf(preference))) }
+    }
 }
