@@ -87,8 +87,12 @@ android {
         // 1.9.1: metas de ahorro — aportar de más se avisa como ahorro extra (el backend ya
         // no lo descuenta de las aportaciones pendientes) y «cumples tu meta» solo sale en
         // la última aportación pendiente.
-        versionCode = 14
-        versionName = "1.9.1"
+        // 1.10.0: preferencias de avisos (A18, backend B17 + web W16) — en Ajustes se elige,
+        // por categoría, qué avisos llegan por correo (resumen diario) y cuáles al teléfono.
+        // Este APK se compila sin google-services.json: el push queda inactivo hasta
+        // configurar Firebase y publicar otra versión.
+        versionCode = 15
+        versionName = "1.10.0"
 
         // URL pública real de nexora-api (VPS). No hay sabor "local" todavía —
         // se agrega cuando haga falta apuntar a un backend en desarrollo.
