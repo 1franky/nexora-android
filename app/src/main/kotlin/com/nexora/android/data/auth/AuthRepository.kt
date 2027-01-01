@@ -16,6 +16,7 @@ class AuthRepository(
     private val authApi: AuthApi,
     private val usersApi: UsersApi,
     private val tokenStore: TokenStore,
+    private val onBeforeLogout: suspend () -> Unit,
 ) {
     val isAuthenticated: Flow<Boolean> = tokenStore.tokens.map { it != null }
 
@@ -30,6 +31,8 @@ class AuthRepository(
     }
 
     suspend fun logout() {
+        // Antes de borrar los tokens: dar de baja el push todavía necesita la sesión (A18).
+        onBeforeLogout()
         val current = tokenStore.getTokensBlocking()
         tokenStore.clear()
         if (current != null) {

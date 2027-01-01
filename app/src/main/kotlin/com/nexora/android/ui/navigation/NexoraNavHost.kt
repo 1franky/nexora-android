@@ -26,6 +26,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.nexora.android.data.account.AccountType
+import com.nexora.android.data.push.PushPermissionEffect
 import com.nexora.android.di.AppContainer
 import com.nexora.android.ui.accounts.AccountsScreen
 import com.nexora.android.ui.cards.CardDetailScreen
@@ -48,6 +49,7 @@ import com.nexora.android.ui.savingsgoals.NewSavingsGoalScreen
 import com.nexora.android.ui.savingsgoals.SavingsGoalDetailScreen
 import com.nexora.android.ui.savingsgoals.SavingsGoalsScreen
 import com.nexora.android.ui.scheduledcharges.ScheduledChargesScreen
+import com.nexora.android.ui.settings.NotificationSettingsScreen
 import com.nexora.android.ui.settings.SettingsScreen
 import com.nexora.android.ui.transactions.MovementKind
 import com.nexora.android.ui.transactions.TransactionsScreen
@@ -95,7 +97,7 @@ private fun NavHostController.navigateToTopLevel(route: String) {
  * cambia el estado en el repositorio, y este efecto reacciona.
  */
 @Composable
-fun NexoraNavHost(container: AppContainer) {
+fun NexoraNavHost(container: AppContainer, openNotifications: Boolean, onNotificationsOpened: () -> Unit) {
     val isAuthenticated by container.authRepository.isAuthenticated.collectAsStateWithLifecycle(initialValue = null)
 
     // A10: cerrar sesión también resetea isUnlocked — evita que, si el proceso sigue
@@ -108,7 +110,7 @@ fun NexoraNavHost(container: AppContainer) {
 
     when (isAuthenticated) {
         null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        true -> LockGate(container = container)
+        true -> LockGate(container, openNotifications, onNotificationsOpened)
         false -> AuthenticatedAwareNavHost(container = container, startAuthenticated = false, isAuthenticated = false)
     }
 }
@@ -119,7 +121,7 @@ fun NexoraNavHost(container: AppContainer) {
  * NavHost — así no queda en el back stack ni un `popBackStack` lo esquiva.
  */
 @Composable
-private fun LockGate(container: AppContainer) {
+private fun LockGate(container: AppContainer, openNotifications: Boolean, onNotificationsOpened: () -> Unit) {
     val lockEnabled by container.appLockManager.lockEnabled.collectAsStateWithLifecycle(initialValue = null)
     val isUnlocked by container.appLockManager.isUnlocked.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -135,7 +137,14 @@ private fun LockGate(container: AppContainer) {
     // desbloquea (si reemplazara al NavHost, rememberNavController() crearía uno
     // nuevo en cada desbloqueo y siempre volvería a Dashboard).
     Box(Modifier.fillMaxSize()) {
-        AuthenticatedAwareNavHost(container = container, startAuthenticated = true, isAuthenticated = true)
+        AuthenticatedAwareNavHost(
+            container = container,
+            startAuthenticated = true,
+            isAuthenticated = true,
+            openNotifications = openNotifications,
+            onNotificationsOpened = onNotificationsOpened,
+        )
+        if (lockEnabled == false || isUnlocked) PushPermissionEffect(container.pushManager)
         if (lockEnabled == true && !isUnlocked) {
             LockScreen(
                 appLockManager = container.appLockManager,
@@ -150,6 +159,8 @@ private fun AuthenticatedAwareNavHost(
     container: AppContainer,
     startAuthenticated: Boolean,
     isAuthenticated: Boolean?,
+    openNotifications: Boolean = false,
+    onNotificationsOpened: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     // Antes navegaba con cada valor de isAuthenticated, incluido el primero tras
@@ -171,6 +182,13 @@ private fun AuthenticatedAwareNavHost(
                 launchSingleTop = true
             }
             null -> Unit
+        }
+    }
+
+    LaunchedEffect(openNotifications) {
+        if (openNotifications) {
+            navController.navigateToTopLevel(NexoraDestination.Notifications.route)
+            onNotificationsOpened()
         }
     }
 
@@ -298,6 +316,14 @@ private fun AuthenticatedAwareNavHost(
                         appLockManager = container.appLockManager,
                         onNavigateBack = { navController.popBackStack() },
                         onNavigateToSat = { navController.navigate(NexoraDestination.SatConnection.route) },
+                        onNavigateToNotificationSettings = { navController.navigate(NexoraDestination.NotificationSettings.route) },
+                    )
+                }
+                composable(NexoraDestination.NotificationSettings.route) {
+                    NotificationSettingsScreen(
+                        notificationRepository = container.notificationRepository,
+                        pushAvailable = container.pushManager.isAvailable,
+                        onNavigateBack = { navController.popBackStack() },
                     )
                 }
                 composable(NexoraDestination.SatConnection.route) {

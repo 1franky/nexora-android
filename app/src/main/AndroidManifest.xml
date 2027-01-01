@@ -2,6 +2,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- A18: push. Desde Android 13 se pide en tiempo de ejecución (ver PushPermissionEffect). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Permiso "normal" (no runtime): androidx.biometric ya lo trae por manifest
          merge, se declara aquí explícito por claridad (A10, bloqueo con huella). -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
@@ -24,6 +26,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".data.push.NexoraMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
         <!--
             NexoraApplication inicializa WorkManager a mano en onCreate() (ver

@@ -579,4 +579,23 @@
     <string name="savings_goals_contribution_completes">Con esta aportación cumples tu meta.</string>
     <string name="savings_goals_contribution_date">Fecha</string>
     <string name="savings_goals_contribution_confirm">Registrar aportación</string>
+
+    <!-- Push y preferencias de avisos (A18) -->
+    <string name="push_channel_name">Avisos</string>
+    <string name="push_lock_screen_title">Tienes un aviso de Nexora</string>
+    <string name="notification_settings_title">Avisos</string>
+    <string name="notification_settings_menu_subtitle">Elige qué recibes en el teléfono y por correo.</string>
+    <string name="notification_settings_hint">Dentro de la app los ves siempre. El correo es un solo resumen al día, por la mañana.</string>
+    <string name="notification_settings_push">Teléfono</string>
+    <string name="notification_settings_email">Correo</string>
+    <string name="notification_settings_blocked">Las notificaciones de Nexora están apagadas en tu teléfono, así que no te llegará ninguna.</string>
+    <string name="notification_settings_open_system">Abrir ajustes del teléfono</string>
+    <string name="notification_settings_retry">Reintentar</string>
+    <string name="notification_settings_load_error">No se pudieron cargar tus preferencias de avisos.</string>
+    <string name="notification_settings_save_error">No se pudo guardar el cambio. Inténtalo de nuevo.</string>
+    <string name="notification_category_cards">Tarjetas y meses</string>
+    <string name="notification_category_budgets">Presupuestos</string>
+    <string name="notification_category_savings_goals">Metas de ahorro</string>
+    <string name="notification_category_scheduled_charges">Cargos programados</string>
+    <string name="notification_category_sat">Facturas del SAT</string>
 </resources>
